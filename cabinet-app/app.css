@@ -218,3 +218,13 @@
 .bankp .plist li>small{grid-column:1/-1;margin-top:-6px}
 .bankp .srch{max-width:260px;flex:none}.bankp select{min-height:38px;font-size:14px}
 @media(max-width:600px){.bankp .plist li{grid-template-columns:minmax(0,1fr)}.bankp .srch{max-width:none}.pbtns{justify-content:flex-end;width:100%}}
+.payinfo .paynow{flex-direction:column;gap:0;min-height:56px;line-height:1.15;font-size:17px}.payinfo .paynow small{font-size:12px;font-weight:600;opacity:.85}
+
+/* QR для оплати */
+.payinfo .paybank{width:100%;flex-direction:column;gap:0;min-height:56px;line-height:1.15;font-size:17px;text-decoration:none}
+.payinfo .paybank small,.payinfo .paynow small{font-size:12px;font-weight:600;opacity:.85}
+.payinfo .paynow{width:100%;margin-top:8px;flex-direction:column;display:flex;align-items:center;justify-content:center;min-height:52px;line-height:1.15}
+.qrbox{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
+.qr{width:100%;height:auto;display:block;border-radius:10px;background:#fff}
+.qrsheet{max-width:420px}.qrsheet .qr{width:min(300px,100%);margin:10px auto}
+@media(max-width:600px){.qrbox{grid-template-columns:110px minmax(0,1fr)}}
