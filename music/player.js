@@ -46,6 +46,7 @@ const was=ss.get('on');set(false,+ss.get('t')||0);
 if(was){au.play().catch(()=>{const go=()=>{au.play().catch(()=>{});removeEventListener('pointerdown',go,true);removeEventListener('keydown',go,true)};addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)})}
 /* перехід між сторінками сайту без перезавантаження, щоб музика не переривалась */
 const same=u=>u.origin===location.origin&&!/\.(png|jpe?g|webp|mp3|pdf|zip)$/i.test(u.pathname);
+let curPath=location.pathname;
 const swap=async(url,push)=>{
  const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw 0;
  const doc=new DOMParser().parseFromString(await r.text(),'text/html');
@@ -63,6 +64,7 @@ const swap=async(url,push)=>{
  for(const n of [...doc.body.childNodes]){if(n.nodeName==='SCRIPT'){scripts.push(n);continue}document.body.appendChild(document.importNode(n,true))}
  for(const sel of ['meta[name=description]','meta[property="og:title"]','link[rel=canonical]']){const a=document.head.querySelector(sel),b=doc.head.querySelector(sel);if(a&&b)a.replaceWith(document.importNode(b,true))}
  mount();
+ curPath=new URL(url,location.href).pathname;
  if(push)history.pushState({uwp:1},'',url);
  for(const s of scripts){if(s.src&&/music\/player\.js/.test(s.src))continue;const e=document.createElement('script');for(const a of s.attributes)e.setAttribute(a.name,a.value);e.textContent=s.textContent;document.body.appendChild(e)}
  const h=new URL(url).hash;const el=h&&document.getElementById(decodeURIComponent(h.slice(1)));
@@ -73,6 +75,6 @@ document.addEventListener('click',e=>{
  const u=new URL(a.href,location.href);if(!same(u))return;
  if(u.pathname===location.pathname&&u.hash)return;
  e.preventDefault();swap(u.href,true).catch(()=>{location.href=u.href})});
-addEventListener('popstate',()=>{if(history.state&&history.state.uwp||!au.paused)swap(location.href,false).catch(()=>location.reload())});
+addEventListener('popstate',()=>{if(location.pathname===curPath)return;if(history.state&&history.state.uwp||!au.paused)swap(location.href,false).catch(()=>location.reload())});
 history.replaceState(Object.assign({},history.state,{uwp:1}),'');
 })();
