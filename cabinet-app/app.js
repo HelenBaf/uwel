@@ -148,7 +148,7 @@ const humanErr = x => { const s = String(x.message || x); return /Invalid login/
 
 function shell() {
   const tabs = isStaff()
-    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : [])]
+    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : []), ...(S.profile?.artist_id ? [['my', 'Мої проєкти']] : [])]
     : [['my', 'Мої проєкти']];
   if (!tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
   const who = S.asClient ? (S.artists[0]?.contact || S.artists[0]?.name || 'артист') : (S.profile?.full_name || S.user.email);
@@ -165,7 +165,7 @@ function shell() {
 function view() {
   const v = root.querySelector('#cv'); if (!v) return;
   root.querySelectorAll('.cab-tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + S.view));
-  if (!isStaff()) { v.innerHTML = clientView(); bindClient(v); return; }
+  if (!isStaff() || S.view === 'my') { v.innerHTML = clientView(); bindClient(v); return; }
   v.innerHTML = ({ overview, projects: projectsView, payments: paymentsView, sessions: sessionsView, artists: artistsView, team: teamView })[S.view]();
   bind(v);
 }
@@ -273,11 +273,11 @@ function artistsView() {
 /* ── команда (адмін) ── */
 function teamView() {
   return `<section class="panel"><div class="ph"><h2>Доступи</h2></div>
-   <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Команда</b> бачить і змінює все. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста.</p>
+   <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Адмін</b> і <b>Команда</b> бачать і змінюють усе. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста. Якщо адміну чи члену команди теж вибрати артиста, у нього з'явиться ще вкладка «Мої проєкти».</p>
    <div class="tbl"><table class="ct cstack"><thead><tr><th>Людина</th><th>Роль</th><th>Артист</th></tr></thead><tbody>
    ${S.profiles.slice().sort(by('email')).map(p => `<tr><td data-l="Людина"><b>${esc(p.full_name || '—')}</b><small>${esc(p.email)}</small></td>
     <td data-l="Роль"><select data-role="${p.id}" ${p.id === S.user.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-    <td data-l="Артист">${p.role === 'client' ? `<select data-art="${p.id}"><option value="">— не вибрано —</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === p.artist_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : '<span class="cab-mute">усі</span>'}</td></tr>`).join('')}
+    <td data-l="Артист"><select data-art="${p.id}"><option value="">${p.role === 'client' ? '— не вибрано —' : '— не артист —'}</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === p.artist_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td></tr>`).join('')}
    </tbody></table></div></section>
   <section class="panel"><div class="ph"><h2>Google Календар</h2></div><p class="cab-mute">Сесії, дедлайни й очікувані оплати самі потрапляють у спільний календар студії при кожному збереженні. Якщо календар підключили пізніше або подію видалили вручну, синхронізуйте все заново.</p>
    <button class="cab-ghost" id="resync">Синхронізувати все з календарем</button></section>`;
@@ -327,8 +327,8 @@ async function save(table, id, patch, msg) {
     const row = id ? await api.update(table, id, patch) : await api.insert(table, patch);
     const arr = S[table], i = arr.findIndex(x => x.id === row.id);
     if (i >= 0) arr[i] = row; else arr.push(row);
-    if (table === 'profiles' && row.id === S.user.id) S.profile = row;
-    view(); toast(msg);
+    const mine = table === 'profiles' && row.id === S.user.id; if (mine) S.profile = row;
+    if (mine) shell(); else view(); toast(msg);
     if (['projects', 'payments', 'sessions'].includes(table)) cal({ table, id: row.id });
     return row;
   } catch (e) { toast('Не збережено: ' + (e.message || e), true); view(); throw e; }
