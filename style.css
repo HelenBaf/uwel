@@ -494,9 +494,11 @@ img.pav{object-fit:cover;display:block}
 }
 
 /* кнопка кабінету в шапці */
-.cabbtn{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:#fff;transition:background .2s,border-color .2s}
-.cabbtn:hover,.cabbtn[aria-current]{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
-.cabbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-@media(min-width:821px){.top .wrap{gap:14px}.top .nav a{padding-left:10px;padding-right:10px}}
-@media(min-width:821px){.top .nav a{font-size:14px;padding-left:9px;padding-right:9px}}
-@media(max-width:480px){.cabbtn{display:none}}
+.cabbtn{flex:none;height:44px;padding:0 18px 0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#070707;font:800 15px Manrope,sans-serif;text-decoration:none;white-space:nowrap;transition:transform .2s,background .2s}
+.cabbtn:hover{background:#ffe9ea;transform:translateY(-1px)}.cabbtn[aria-current]{box-shadow:0 0 0 2px #e30613}
+.cabbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+@media(min-width:821px){.top .wrap{gap:14px}.top .nav a{font-size:14px;padding-left:9px;padding-right:9px}.top .nav a[href="./"]{display:none}}
+@media(max-width:600px){.top .brand span{display:none}.cabbtn{height:40px;padding:0 12px 0 10px;font-size:14px;gap:6px}}
+@media(max-width:360px){.cabbtn span{display:none}.cabbtn{padding:0 10px}}
+@media(max-width:600px){.top .wrap{gap:8px}}
+@media(max-width:420px){#uwpbox .uwp-sk{width:32px;height:32px}#uwpbox.hdr{padding:2px;gap:2px}}
