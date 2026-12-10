@@ -49,7 +49,7 @@ const same=u=>u.origin===location.origin&&!/\.(png|jpe?g|webp|mp3|pdf|zip)$/i.te
 const swap=async(url,push)=>{
  const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw 0;
  const doc=new DOMParser().parseFromString(await r.text(),'text/html');
- if(!doc.getElementById('top')||!document.getElementById('top'))throw 0;
+ if(!doc.getElementById('top')||!document.getElementById('top')||doc.body.hasAttribute('data-noswap')||document.body.hasAttribute('data-noswap'))throw 0;
  const hk=e=>e.outerHTML,want=[...doc.head.querySelectorAll('link[rel=stylesheet],style')],have=[...document.head.querySelectorAll('link[rel=stylesheet],style:not(#uwp-style)')];
  const hv=new Set(have.map(hk)),wv=new Set(want.map(hk)),wait=[];
  for(const e of want)if(!hv.has(hk(e))){const n=document.importNode(e,true);if(n.tagName==='LINK')wait.push(new Promise(ok=>{n.onload=n.onerror=ok;setTimeout(ok,2500)}));document.head.insertBefore(n,st)}
