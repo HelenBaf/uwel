@@ -12,6 +12,12 @@ const KINDS = ['Запис', 'Зведення', 'Мастеринг', 'Зйом
 const SSTATUS = ['Заплановано', 'Проведено', 'Скасовано'];
 const METHODS = ['Картка', 'Готівка', 'Рахунок / ФОП', 'Інше'];
 const ROLES = { admin: 'Адмін', staff: 'Команда', client: 'Артист' };
+const RKINDS = ['Сингл', 'EP', 'Альбом', 'Кліп'];
+const RSTATUS = ['В роботі', 'Заплановано', 'Вийшов'];
+const RS_HUE = { 'В роботі': 'yellow', 'Заплановано': 'blue', 'Вийшов': 'green' };
+const PLATFORMS = ['Spotify', 'Apple Music', 'YouTube', 'YouTube Music', 'Deezer', 'TikTok', 'Інше'];
+const num = n => new Intl.NumberFormat('uk-UA').format(Math.round(+n || 0));
+const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 
 /* ── дрібниці ── */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +77,13 @@ function demoApi() {
   const S = [[1, 2, 0, 12, 15, 'Запис', 'Саша', 'Заплановано'], [0, 0, 0, 17, 20, 'Зведення', 'Саша', 'Заплановано'], [2, 3, 1, 11, 13, 'Мастеринг', 'Олег', 'Заплановано'], [1, 2, 3, 14, 18, 'Запис', 'Саша', 'Заплановано'], [0, 1, 6, 10, 12, 'Зустріч', 'Влад', 'Заплановано'], [3, 4, -3, 15, 17, 'Мастеринг', 'Олег', 'Проведено']]
     .map(([a, p, d, h1, h2, kind, engineer, status]) => ({ id: uid(), artist_id: A[a].id, project_id: P[p].id, starts_at: at(d, h1), ends_at: at(d, h2), kind, engineer, status, note: '' }));
   const R = [{ id: 'me', email: 'demo@uwell.kyiv.ua', full_name: 'Демо-адмін', role: 'admin', artist_id: null }, { id: uid(), email: 'sasha@uwell.kyiv.ua', full_name: 'Саша', role: 'staff', artist_id: null }, { id: uid(), email: 'nova@gmail.com', full_name: 'Олена (NOVA)', role: 'client', artist_id: A[0].id }];
-  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R };
+  const L = [[0, 'Небо', 'Сингл', 'Заплановано', 18], [0, 'Світанок', 'Сингл', 'Вийшов', -75], [1, 'Ніч', 'EP', 'В роботі', 40], [3, 'Квартал', 'Сингл', 'Вийшов', -40]]
+    .map(([a, title, kind, status, d]) => ({ id: uid(), artist_id: A[a].id, title, kind, status, release_date: addDays(t, d), spotify_url: status === 'Вийшов' ? 'https://open.spotify.com/' : null, youtube_url: null, apple_url: null, other_url: null, cover_url: null, notes: '' }));
+  const mo = k => { const d = new Date(t + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - k); return isoDay(d); };
+  const T = [];
+  [[1, [[2, 'Spotify', 4200, 1900], [2, 'YouTube', 2600, null], [1, 'Spotify', 6100, 2500], [1, 'Apple Music', 900, 400], [1, 'YouTube', 3100, null], [0, 'Spotify', 5300, 2200], [0, 'Apple Music', 750, 330], [0, 'YouTube', 2800, null]]], [3, [[1, 'Spotify', 1800, 800], [0, 'Spotify', 2400, 1100], [0, 'TikTok', 5200, null]]]]
+    .forEach(([ri, rows]) => rows.forEach(([k, platform, streams, listeners]) => T.push({ id: uid(), release_id: L[ri].id, period: mo(k), platform, streams, listeners })));
+  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T };
   const wait = v => new Promise(r => setTimeout(() => r(v), 60));
   return {
     demo: true,
@@ -81,13 +93,13 @@ function demoApi() {
     list: t => wait(db[t].map(r => ({ ...r }))),
     insert: (t, row) => { const r = { id: uid(), ...row }; db[t].push(r); return wait({ ...r }); },
     update: (t, id, patch) => { const r = db[t].find(x => x.id === id); Object.assign(r, patch); return wait({ ...r }); },
-    remove: (t, id) => { db[t] = db[t].filter(x => x.id !== id); if (t === 'projects') { db.payments = db.payments.filter(x => x.project_id !== id); } if (t === 'artists') { const ps = db.projects.filter(p => p.artist_id === id).map(p => p.id); db.projects = db.projects.filter(p => p.artist_id !== id); db.payments = db.payments.filter(x => !ps.includes(x.project_id)); db.sessions = db.sessions.filter(x => x.artist_id !== id); } return wait(); },
+    remove: (t, id) => { db[t] = db[t].filter(x => x.id !== id); if (t === 'projects') { db.payments = db.payments.filter(x => x.project_id !== id); } if (t === 'releases') { db.release_stats = db.release_stats.filter(x => x.release_id !== id); } if (t === 'artists') { db.releases = db.releases.filter(r => r.artist_id !== id); const ps = db.projects.filter(p => p.artist_id === id).map(p => p.id); db.projects = db.projects.filter(p => p.artist_id !== id); db.payments = db.payments.filter(x => !ps.includes(x.project_id)); db.sessions = db.sessions.filter(x => x.artist_id !== id); } return wait(); },
     cal: () => wait({ ok: true, demo: true }),
   };
 }
 
 /* ── стан ── */
-const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false } };
+const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
 const isStaff = () => !S.asClient && S.profile && (S.profile.role === 'admin' || S.profile.role === 'staff');
 const isAdmin = () => !S.asClient && S.profile?.role === 'admin';
 const artist = id => S.artists.find(a => a.id === id);
@@ -96,10 +108,14 @@ const aName = id => artist(id)?.name || '—';
 const paidOf = pid => S.payments.filter(x => x.project_id === pid && x.paid_at).reduce((s, x) => s + +x.amount, 0);
 const debtOf = p => Math.max(0, +p.price - paidOf(p.id));
 const projLabel = p => p ? `${aName(p.artist_id)} — ${p.title}` : '—';
+const statsOf = rid => S.release_stats.filter(x => x.release_id === rid);
+const streamsOf = rid => statsOf(rid).reduce((s, x) => s + +x.streams, 0);
 
 async function loadAll() {
   const [artists, projects, payments, sessions] = await Promise.all(['artists', 'projects', 'payments', 'sessions'].map(t => api.list(t)));
   Object.assign(S, { artists: artists.sort(by('name')), projects, payments, sessions });
+  try { const [rl, rs] = await Promise.all([api.list('releases'), api.list('release_stats')]); S.releases = rl; S.release_stats = rs; S.noReleases = false; }
+  catch (e) { S.releases = []; S.release_stats = []; S.noReleases = true; }
   S.profiles = await api.list('profiles');
   S.profile = S.profiles.find(p => p.id === S.user.id) || null;
 }
@@ -148,7 +164,7 @@ const humanErr = x => { const s = String(x.message || x); return /Invalid login/
 
 function shell() {
   const tabs = isStaff()
-    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : []), ...(S.profile?.artist_id ? [['my', 'Мої проєкти']] : [])]
+    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['releases', 'Релізи'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : []), ...(S.profile?.artist_id ? [['my', 'Мої проєкти']] : [])]
     : [['my', 'Мої проєкти']];
   if (!tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
   const who = S.asClient ? (S.artists[0]?.contact || S.artists[0]?.name || 'артист') : (S.profile?.full_name || S.user.email);
@@ -166,10 +182,10 @@ function view() {
   const v = root.querySelector('#cv'); if (!v) return;
   root.querySelectorAll('.cab-tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + S.view));
   if (!isStaff() || S.view === 'my') { v.innerHTML = clientView(); bindClient(v); return; }
-  v.innerHTML = ({ overview, projects: projectsView, payments: paymentsView, sessions: sessionsView, artists: artistsView, team: teamView })[S.view]();
+  v.innerHTML = ({ overview, projects: projectsView, payments: paymentsView, sessions: sessionsView, releases: releasesView, artists: artistsView, team: teamView })[S.view]();
   bind(v);
 }
-const VIEWS = ['overview', 'projects', 'payments', 'sessions', 'artists', 'team', 'my'];
+const VIEWS = ['overview', 'projects', 'payments', 'sessions', 'releases', 'artists', 'team', 'my'];
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && root.querySelector('#cv')) { S.view = h; shell(); } });
 
 /* ── огляд ── */
@@ -184,9 +200,10 @@ function overview() {
   const items = [
     ...unpaid.filter(x => x.due_date <= hz).map(x => ({ d: x.due_date, k: 'pay', late: x.due_date < t, t: `Оплата ${money(x.amount)}`, s: projLabel(project(x.project_id)), go: 'payments' })),
     ...dls.filter(p => p.deadline <= hz).map(p => ({ d: p.deadline, k: 'dl', late: p.deadline < t, t: `Дедлайн: ${p.title}`, s: `${aName(p.artist_id)} · ${p.stage}`, go: 'projects' })),
+    ...S.releases.filter(r => r.release_date && r.status !== 'Вийшов' && r.release_date <= hz).map(r => ({ d: r.release_date, k: 'rel', late: r.release_date < t, t: `Реліз: ${r.title}`, s: `${aName(r.artist_id)} · ${r.kind} · ${r.status}`, go: 'releases' })),
     ...S.sessions.filter(s => s.status === 'Заплановано' && dayOf(s.starts_at) >= t && dayOf(s.starts_at) <= hz).map(s => ({ d: dayOf(s.starts_at), k: 'ses', t: `${fTime(s.starts_at)} ${s.kind}`, s: `${aName(s.artist_id)}${s.engineer ? ' · ' + s.engineer : ''}`, go: 'sessions' })),
   ].sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.d.localeCompare(b.d));
-  const ico = { pay: '₴', dl: '!', ses: '●' };
+  const ico = { pay: '₴', dl: '!', ses: '●', rel: '♪' };
   const counts = STAGES.map(st => [st, S.projects.filter(p => p.stage === st).length]).filter(x => x[1]);
   const max = Math.max(1, ...counts.map(x => x[1]));
   return `<div class="kpis">
@@ -284,6 +301,44 @@ function teamView() {
 }
 
 /* ── кабінет артиста ── */
+/* ── релізи ── */
+const noRelMsg = () => `<section class="panel"><h2>Потрібне оновлення бази</h2><p class="cab-mute">Щоб увімкнути релізи й статистику, виконайте в Supabase файл <b>supabase/releases.sql</b> (SQL Editor → + → Create a new snippet → вставити → Run) і оновіть сторінку.</p></section>`;
+const relLinks = r => [['Spotify', r.spotify_url], ['Apple Music', r.apple_url], ['YouTube', r.youtube_url], ['Посилання', r.other_url]].filter(x => safeUrl(x[1])).map(([l, u]) => `<a class="rlink" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${l}</a>`).join('');
+const relCover = r => safeUrl(r.cover_url) ? `<img class="rcov" src="${esc(safeUrl(r.cover_url))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'rcov ph0',textContent:'♪'}))">` : `<span class="rcov ph0">♪</span>`;
+function relCard(r, showArtist) {
+  const st = streamsOf(r.id);
+  return `<article class="rcard" ${showArtist ? `data-edit="release" data-id="${r.id}" tabindex="0"` : ''}>${relCover(r)}<div class="rbody"><div class="ph"><h3>${esc(r.title)}</h3>${pill(r.status, RS_HUE[r.status])}</div>
+   <p class="cab-mute">${showArtist ? esc(aName(r.artist_id)) + ' · ' : ''}${esc(r.kind)}${r.release_date ? ' · ' + fDate(r.release_date) + (r.status !== 'Вийшов' ? ` (${rel(r.release_date)})` : '') : ''}</p>
+   <div class="arow"><span>Прослуховування: <b>${st ? num(st) : '—'}</b></span></div><div class="rlinks">${relLinks(r)}</div></div></article>`;
+}
+function statsBlock(rs) {
+  const all = S.release_stats.filter(x => rs.some(r => r.id === x.release_id));
+  if (!all.length) return '';
+  const byP = {}, byM = {};
+  all.forEach(x => { byP[x.platform] = (byP[x.platform] || 0) + +x.streams; const m = x.period.slice(0, 7); byM[m] = (byM[m] || 0) + +x.streams; });
+  const P = Object.entries(byP).sort((a, b) => b[1] - a[1]), M = Object.entries(byM).sort().slice(-6), mx = Math.max(...P.map(x => x[1])), mm = Math.max(...M.map(x => x[1]));
+  const mName = m => new Date(m + '-15T12:00:00').toLocaleDateString('uk-UA', { month: 'short', year: '2-digit' });
+  return `<div class="cab-2"><section class="panel"><div class="ph"><h2>За платформами</h2></div><ul class="bars">${P.map(([p, n]) => `<li><span>${esc(p)}</span><span class="bar"><i class="pl-red" style="width:${n / mx * 100}%"></i></span><b class="wide">${num(n)}</b></li>`).join('')}</ul></section>
+   <section class="panel"><div class="ph"><h2>По місяцях</h2></div><ul class="bars">${M.map(([m, n]) => `<li><span>${mName(m)}</span><span class="bar"><i class="pl-blue" style="width:${n / mm * 100}%"></i></span><b class="wide">${num(n)}</b></li>`).join('')}</ul></section></div>`;
+}
+function releasesView() {
+  if (S.noReleases) return noRelMsg();
+  const f = S.f, q = f.q.toLowerCase();
+  const list = S.releases.filter(r => (f.rel === 'all' || r.status === f.rel) && (!f.artist || r.artist_id === f.artist) && (!q || (r.title + ' ' + aName(r.artist_id)).toLowerCase().includes(q)))
+    .sort((a, b) => (b.release_date || '9999').localeCompare(a.release_date || '9999'));
+  const total = list.reduce((s, r) => s + streamsOf(r.id), 0);
+  return `<div class="toolbar">${search()}${artistFilter()}<button class="btn sm" data-new="release">+ Реліз</button></div>
+  <div class="cchips">${[['all', 'Усі'], ...RSTATUS.map(x => [x, x])].map(([k, l]) => `<button data-rel="${esc(k)}" aria-pressed="${f.rel === k}">${esc(l)} <small>${k === 'all' ? S.releases.length : S.releases.filter(r => r.status === k).length}</small></button>`).join('')}</div>
+  ${list.length ? `<p class="cab-mute">Прослуховувань у вибраних релізах: <b>${num(total)}</b></p><div class="rgrid">${list.map(r => relCard(r, true)).join('')}</div>${statsBlock(list)}` : empty(S.releases.length ? 'Нічого не знайдено за цими фільтрами.' : 'Релізів ще немає. Додайте перший.')}`;
+}
+function releaseStatsEditor(r) {
+  const rows = statsOf(r.id).sort((a, b) => b.period.localeCompare(a.period) || a.platform.localeCompare(b.platform));
+  return `<div class="ppay" id="rstats"><div class="ph"><h3>Статистика · ${num(streamsOf(r.id))} прослуховувань</h3></div>
+   <p class="cab-mute cab-small">Додавайте цифри зі звіту дистриб'ютора або Spotify for Artists: місяць, платформа, кількість прослуховувань.</p>
+   ${rows.length ? `<ul class="plist">${rows.map(x => `<li><span>${new Date(x.period + 'T12:00:00').toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' })}<small>${esc(x.platform)}${x.listeners ? ' · слухачів ' + num(x.listeners) : ''}</small></span><b>${num(x.streams)}</b><button type="button" class="cab-x sm" data-delstat="${x.id}" aria-label="Видалити рядок">×</button></li>`).join('')}</ul>` : ''}
+   <div class="statadd"><label class="cab-f">Місяць<input name="st_period" type="month" value="${today().slice(0, 7)}"></label><label class="cab-f">Платформа<select name="st_platform">${PLATFORMS.map(p => `<option>${p}</option>`).join('')}</select></label><label class="cab-f">Прослуховування<input name="st_streams" type="number" min="0" inputmode="numeric"></label><label class="cab-f">Слухачі<input name="st_listeners" type="number" min="0" inputmode="numeric" placeholder="необов'язково"></label><button type="button" class="cab-ghost" id="addstat">+ Додати</button></div></div>`;
+}
+
 function clientView() {
   const aid = S.asClient ? S.artists[0]?.id : S.profile?.artist_id;
   if (!aid) return `<section class="panel"><h2>Доступ ще не відкрито</h2><p class="cab-mute">Ви зареєстровані. Студія UWELL підключить ваш профіль до ваших проєктів, і тут з'являться стадії, дедлайни, оплати й сесії. Питання — <a href="tel:+380633164656">+38 063 316 46 56</a>.</p></section>`;
@@ -293,9 +348,10 @@ function clientView() {
   const ses = S.sessions.filter(s => s.artist_id === aid && dayOf(s.starts_at) >= t && s.status === 'Заплановано').sort(by('starts_at'));
   const debt = ps.reduce((s, p) => s + debtOf(p), 0), nextDl = ps.find(p => p.deadline && p.deadline >= t && p.stage !== 'Готово');
   return `${S.asClient ? `<p class="cab-mute">Так кабінет бачить артист <b>${esc(aName(aid))}</b>.</p>` : ''}<div class="kpis">
-   ${kpi('До оплати', money(debt), due[0]?.due_date ? `наступна: ${fDate(due[0].due_date)}, ${money(due[0].amount)}` : 'усе оплачено', debt ? 'warn' : 'good')}
+   ${kpi('До оплати', money(debt), due[0]?.due_date ? `наступна: ${fDate(due[0].due_date)}, ${money(due[0].amount)}` : debt ? 'дату оплати узгодимо зі студією' : 'усе оплачено', debt ? 'warn' : 'good')}
    ${kpi('Найближчий дедлайн', nextDl ? fDate(nextDl.deadline) : '—', nextDl ? nextDl.title + ' · ' + rel(nextDl.deadline) : 'немає')}
    ${kpi('Наступна сесія', ses[0] ? fDate(ses[0].starts_at) : '—', ses[0] ? `${fTime(ses[0].starts_at)} · ${ses[0].kind}` : 'не заплановано')}</div>
+  ${myReleases(aid)}
   <h2 class="cab-h2">Проєкти</h2>
   ${ps.length ? ps.map(p => { const i = FLOW.indexOf(p.stage), paid = paidOf(p.id);
     return `<article class="panel proj"><div class="ph"><h3>${esc(p.title)}</h3>${pill(p.stage, STAGE_HUE[p.stage])}</div>${p.service ? `<p class="cab-mute">${esc(p.service)}</p>` : ''}
@@ -303,6 +359,14 @@ function clientView() {
     <div class="arow"><span>Дедлайн: <b>${p.deadline ? fDate(p.deadline) : '—'}</b></span><span>Оплачено <b>${money(paid)}</b> з ${money(p.price)}</span></div></article>`; }).join('') : empty('Проєктів поки немає.')}
   <div class="cab-2"><section class="panel"><div class="ph"><h2>Оплати</h2></div>${pays.length ? `<ul class="plist">${[...due, ...pays.filter(x => x.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at))].map(x => `<li><span>${fDate(x.paid_at || x.due_date)}<small>${esc(project(x.project_id)?.title)}</small></span><b>${money(x.amount)}</b>${x.paid_at ? pill('Оплачено', 'green') : x.due_date && x.due_date < t ? pill('Прострочено', 'red') : pill('До оплати', 'yellow')}</li>`).join('')}</ul>` : empty('Оплат ще немає.')}</section>
   <section class="panel"><div class="ph"><h2>Сесії на студії</h2></div>${ses.length ? `<ul class="plist">${ses.map(s => `<li><span>${fDate(s.starts_at)}<small>${fTime(s.starts_at)}–${fTime(s.ends_at)}</small></span><b>${esc(s.kind)}</b>${pill(rel(dayOf(s.starts_at)), 'blue')}</li>`).join('')}</ul>` : empty('Найближчих сесій немає.')}<p class="cab-mute cab-small">Студія: Київ, вул. Євгена Чикаленка, 8Б</p></section></div>`;
+}
+function myReleases(aid) {
+  if (S.noReleases) return '';
+  const rs = S.releases.filter(r => r.artist_id === aid).sort((a, b) => (b.release_date || '9999').localeCompare(a.release_date || '9999'));
+  if (!rs.length) return '';
+  const total = rs.reduce((s, r) => s + streamsOf(r.id), 0), next = rs.filter(r => r.status !== 'Вийшов' && r.release_date).sort(by('release_date'))[0];
+  return `<h2 class="cab-h2">Релізи</h2><div class="kpis kgrid2">${kpi('Прослуховувань усього', num(total), `${rs.filter(r => r.status === 'Вийшов').length} релізів вийшло`)}${kpi('Наступний реліз', next ? fDate(next.release_date) : '—', next ? next.title + ' · ' + rel(next.release_date) : 'не заплановано')}</div>
+   <div class="rgrid">${rs.map(r => relCard(r, false)).join('')}</div>${statsBlock(rs)}`;
 }
 function bindClient() {}
 
@@ -312,6 +376,7 @@ function bind(v) {
   const fa = v.querySelector('#fa'); if (fa) fa.onchange = () => { S.f.artist = fa.value; view(); };
   v.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { S.f.stage = b.dataset.stage; view(); });
   v.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { S.f.pay = b.dataset.pay; view(); });
+  v.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { S.f.rel = b.dataset.rel; view(); });
   v.querySelectorAll('[data-past]').forEach(b => b.onclick = () => { S.f.past = b.dataset.past === '1'; view(); });
   v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => edit(b.dataset.new));
   v.querySelectorAll('[data-edit]').forEach(r => { const go = () => edit(r.dataset.edit, r.dataset.id); r.onclick = e => { if (!e.target.closest('select,button,a')) go(); }; r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) go(); }; });
@@ -348,22 +413,23 @@ async function del(table, id) {
 
 /* ── форми ── */
 function edit(kind, id) {
-  const table = { project: 'projects', payment: 'payments', session: 'sessions', artist: 'artists' }[kind];
+  const table = { project: 'projects', payment: 'payments', session: 'sessions', artist: 'artists', release: 'releases' }[kind];
   const r = id ? S[table].find(x => x.id === id) : null;
   const projOpts = S.projects.slice().sort((a, b) => projLabel(a).localeCompare(projLabel(b))).map(p => [p.id, projLabel(p)]);
   const artOpts = S.artists.map(a => [a.id, a.name]);
-  if ((kind === 'project' || kind === 'session') && !artOpts.length) { toast('Спершу додайте артиста', true); S.view = 'artists'; history.replaceState(null, '', '#artists'); shell(); return; }
+  if ((kind === 'project' || kind === 'session' || kind === 'release') && !artOpts.length) { toast('Спершу додайте артиста', true); S.view = 'artists'; history.replaceState(null, '', '#artists'); shell(); return; }
   if (kind === 'payment' && !projOpts.length) { toast('Спершу додайте проєкт', true); return; }
   let F, title;
   if (kind === 'project') { title = r ? 'Проєкт' : 'Новий проєкт'; F = [['artist_id', 'Артист', 'select', artOpts, 1], ['title', 'Назва', 'text', 0, 1], ['service', 'Що робимо', 'text'], ['stage', 'Стадія', 'select', STAGES.map(s => [s, s]), 1], ['deadline', 'Дедлайн', 'date'], ['price', 'Вартість, ₴', 'number', 0, 1], ['responsible', 'Хто веде', 'text'], ['notes', 'Нотатки', 'textarea']]; }
   if (kind === 'artist') { title = r ? 'Артист' : 'Новий артист'; F = [['name', 'Ім\'я / назва', 'text', 0, 1], ['contact', 'Контактна особа', 'text'], ['phone', 'Телефон', 'tel'], ['social', 'Telegram / Instagram', 'text'], ['email', 'Пошта', 'email'], ['notes', 'Нотатки', 'textarea']]; }
   if (kind === 'payment') { title = r ? 'Оплата' : 'Нова оплата'; F = [['project_id', 'Проєкт', 'select', projOpts, 1], ['amount', 'Сума, ₴', 'number', 0, 1], ['state', 'Статус', 'select', [['paid', 'Вже оплачено'], ['due', 'Очікується (запланувати)']], 1], ['paid_at', 'Дата оплати', 'date'], ['due_date', 'Оплатити до', 'date'], ['method', 'Спосіб', 'select', [['', '—'], ...METHODS.map(m => [m, m])]], ['note', 'Коментар', 'text']]; }
+  if (kind === 'release') { title = r ? 'Реліз' : 'Новий реліз'; F = [['artist_id', 'Артист', 'select', artOpts, 1], ['title', 'Назва', 'text', 0, 1], ['kind', 'Тип', 'select', RKINDS.map(x => [x, x]), 1], ['status', 'Статус', 'select', RSTATUS.map(x => [x, x]), 1], ['release_date', 'Дата релізу', 'date'], ['cover_url', 'Обкладинка (посилання на картинку)', 'url'], ['spotify_url', 'Spotify', 'url'], ['apple_url', 'Apple Music', 'url'], ['youtube_url', 'YouTube', 'url'], ['other_url', 'Інше посилання', 'url'], ['notes', 'Нотатки', 'textarea']]; }
   if (kind === 'session') { title = r ? 'Сесія' : 'Нова сесія'; F = [['artist_id', 'Артист', 'select', artOpts, 1], ['project_id', 'Проєкт', 'select', [['', '— без проєкту —'], ...projOpts]], ['date', 'Дата', 'date', 0, 1], ['t1', 'Початок', 'time', 0, 1], ['t2', 'Кінець', 'time', 0, 1], ['kind', 'Що робимо', 'select', KINDS.map(k => [k, k]), 1], ['engineer', 'Звукорежисер', 'text'], ['status', 'Статус', 'select', SSTATUS.map(k => [k, k]), 1], ['note', 'Нотатки', 'textarea']]; }
   const val = { ...(r || {}) };
-  if (!r) { if (kind === 'project') { val.stage = 'Домовленість'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } if (kind === 'payment') { val.state = 'paid'; val.paid_at = today(); val.project_id = projOpts[0]?.[0]; } if (kind === 'session') { val.date = today(); val.t1 = '12:00'; val.t2 = '14:00'; val.kind = 'Запис'; val.status = 'Заплановано'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } }
+  if (!r) { if (kind === 'release') { val.kind = 'Сингл'; val.status = 'В роботі'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } if (kind === 'project') { val.stage = 'Домовленість'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } if (kind === 'payment') { val.state = 'paid'; val.paid_at = today(); val.project_id = projOpts[0]?.[0]; } if (kind === 'session') { val.date = today(); val.t1 = '12:00'; val.t2 = '14:00'; val.kind = 'Запис'; val.status = 'Заплановано'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } }
   if (kind === 'payment' && r) val.state = r.paid_at ? 'paid' : 'due';
   if (kind === 'session' && r) { val.date = dayOf(r.starts_at); val.t1 = fTime(r.starts_at); val.t2 = fTime(r.ends_at); }
-  const extra = kind === 'project' && r ? projectPays(r) : '';
+  const extra = kind === 'project' && r ? projectPays(r) : kind === 'release' && r ? releaseStatsEditor(r) : '';
   const wrap = document.createElement('div'); wrap.className = 'cab-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', title);
   wrap.innerHTML = `<form class="cab-sheet" novalidate><div class="ph"><h2>${esc(title)}</h2><button type="button" class="cab-x" aria-label="Закрити">×</button></div>
    <div class="fgridc">${F.map(([k, l, type, opts, req]) => `<label class="cab-f ${type === 'textarea' ? 'full' : ''}" data-k="${k}">${esc(l)}${req ? ' *' : ''}${type === 'select' ? `<select name="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(val[k] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : type === 'textarea' ? `<textarea name="${k}" rows="3">${esc(val[k])}</textarea>` : `<input name="${k}" type="${type}" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : ''} value="${esc(val[k] ?? '')}">`}</label>`).join('')}</div>
@@ -377,9 +443,22 @@ function edit(kind, id) {
   wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   const sync = () => { if (kind !== 'payment') return; const paid = fm.state.value === 'paid'; wrap.querySelector('[data-k=paid_at]').hidden = !paid; wrap.querySelector('[data-k=due_date]').hidden = paid; };
   if (fm.state) { fm.state.onchange = sync; sync(); }
+  const bindStats = () => {
+    const box = wrap.querySelector('#rstats'); if (!box) return;
+    const redraw = () => { box.outerHTML = releaseStatsEditor(r); bindStats(); view(); };
+    box.querySelector('#addstat').onclick = async () => {
+      const p = fm.st_period.value, n = +fm.st_streams.value, l = fm.st_listeners.value;
+      if (!p || !(n >= 0) || fm.st_streams.value === '') { msg.textContent = 'Вкажіть місяць і кількість прослуховувань.'; return; }
+      msg.textContent = '';
+      try { const row = await api.insert('release_stats', { release_id: r.id, period: p + '-01', platform: fm.st_platform.value, streams: Math.round(n), listeners: l === '' ? null : Math.round(+l) }); S.release_stats.push(row); redraw(); toast('Статистику додано'); }
+      catch (e) { msg.textContent = 'Не збережено: ' + (e.message || e); }
+    };
+    box.querySelectorAll('[data-delstat]').forEach(b => b.onclick = async () => { try { await api.remove('release_stats', b.dataset.delstat); S.release_stats = S.release_stats.filter(x => x.id !== b.dataset.delstat); redraw(); } catch (e) { msg.textContent = 'Не видалено: ' + (e.message || e); } });
+  };
+  bindStats();
   wrap.querySelectorAll('[data-addpay]').forEach(b => b.onclick = () => { close(); edit('payment'); setTimeout(() => { const s = document.querySelector('.cab-modal select[name=project_id]'); if (s) s.value = r.id; const st = document.querySelector('.cab-modal select[name=state]'); if (st && b.dataset.addpay === 'due') { st.value = 'due'; st.onchange(); } }, 0); });
   const d = wrap.querySelector('.cab-del');
-  if (d) d.onclick = async () => { const what = { project: 'проєкт разом з його оплатами', payment: 'цю оплату', session: 'цю сесію', artist: 'артиста разом з усіма його проєктами, оплатами й сесіями' }[kind]; if (!confirm(`Видалити ${what}? Це не можна скасувати.`)) return; close(); await del(table, r.id); };
+  if (d) d.onclick = async () => { const what = { project: 'проєкт разом з його оплатами', payment: 'цю оплату', session: 'цю сесію', artist: 'артиста разом з усіма його проєктами, оплатами, сесіями й релізами', release: 'реліз разом з його статистикою' }[kind]; if (!confirm(`Видалити ${what}? Це не можна скасувати.`)) return; close(); await del(table, r.id); };
   fm.onsubmit = async e => {
     e.preventDefault(); msg.textContent = '';
     const v = Object.fromEntries(new FormData(fm));
@@ -389,6 +468,7 @@ function edit(kind, id) {
     if (kind === 'project') row = { artist_id: v.artist_id, title: v.title.trim(), service: v.service.trim() || null, stage: v.stage, deadline: v.deadline || null, price: +v.price || 0, responsible: v.responsible.trim() || null, notes: v.notes.trim() || null };
     if (kind === 'artist') row = { name: v.name.trim(), contact: v.contact.trim() || null, phone: v.phone.trim() || null, social: v.social.trim() || null, email: v.email.trim() || null, notes: v.notes.trim() || null };
     if (kind === 'payment') { if (!(+v.amount > 0)) { msg.textContent = 'Сума має бути більшою за нуль.'; return; } if (v.state === 'paid' && !v.paid_at) { msg.textContent = 'Вкажіть дату оплати.'; return; } if (v.state === 'due' && !v.due_date) { msg.textContent = 'Вкажіть, до якої дати оплатити.'; return; } row = { project_id: v.project_id, amount: +v.amount, paid_at: v.state === 'paid' ? v.paid_at : null, due_date: v.state === 'due' ? v.due_date : (r?.due_date || null), method: v.method || null, note: v.note.trim() || null }; }
+    if (kind === 'release') { const bad = ['cover_url', 'spotify_url', 'apple_url', 'youtube_url', 'other_url'].find(k => v[k].trim() && !safeUrl(v[k])); if (bad) { msg.textContent = 'Посилання мають починатися з https://'; return; } row = { artist_id: v.artist_id, title: v.title.trim(), kind: v.kind, status: v.status, release_date: v.release_date || null, cover_url: v.cover_url.trim() || null, spotify_url: v.spotify_url.trim() || null, apple_url: v.apple_url.trim() || null, youtube_url: v.youtube_url.trim() || null, other_url: v.other_url.trim() || null, notes: v.notes.trim() || null }; }
     if (kind === 'session') { const a = new Date(`${v.date}T${v.t1}`), b = new Date(`${v.date}T${v.t2}`); if (!(b > a)) { msg.textContent = 'Кінець має бути пізніше за початок.'; return; } row = { artist_id: v.artist_id, project_id: v.project_id || null, starts_at: a.toISOString(), ends_at: b.toISOString(), kind: v.kind, engineer: v.engineer.trim() || null, status: v.status, note: v.note.trim() || null }; }
     const btn = fm.querySelector('[type=submit]'); btn.disabled = true;
     try { await save(table, r?.id, row, 'Збережено'); close(); } catch (x) { msg.textContent = 'Не збережено: ' + (x.message || x); btn.disabled = false; }
