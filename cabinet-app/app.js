@@ -104,7 +104,7 @@ function demoApi() {
   const B = [[0, 9000, 'Олена К.', 'Оплата за трек', Y[0].pay_code], [-2, 15000, 'Максим Д.', 'Запис EP', ''], [-5, 4500, 'Ірина С.', 'Аранжування ' + Y[7].pay_code, '']]
     .map(([d, amount, counter_name, comment, code], k) => ({ id: 'tx' + k, account: 'demo', time: addDays(t, d) + 'T12:00:00', amount, counter_name, description: 'Від: ' + counter_name, comment: (comment + ' ' + code).trim(), payment_id: null }));
   B[0].payment_id = Y[0].id;
-  const G = [{ key: 'iban', value: 'UA00 3220 0100 0002 6000 0000 0000' }, { key: 'recipient', value: 'ФОП Демо Дем Демович' }, { key: 'tax_id', value: '0000000000' }];
+  const G = [{ key: 'iban', value: 'UA21 3220 0100 0002 6007 2335 6600 1' }, { key: 'recipient', value: 'ТОВ «Демо Рекордс»' }, { key: 'tax_id', value: '12345678' }];
   const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T, bank_tx: B, app_settings: G };
   const wait = v => new Promise(r => setTimeout(() => r(v), 60));
   return {
@@ -284,7 +284,7 @@ function paymentsView() {
     <td data-l="Проєкт"><b>${esc(p?.title || '—')}</b><small>${esc(aName(p?.artist_id))}${x.note ? ' · ' + esc(x.note) : ''}</small></td>
     <td data-l="Сума" class="r"><b>${money(x.amount)}</b></td>
     <td data-l="Статус">${x.paid_at ? pill('Оплачено', 'green') : late ? pill('Прострочено', 'red') : pill('Очікується', 'yellow')}</td>
-    <td data-l="">${x.paid_at ? '' : `<span class="pbtns"><button class="cab-ghost sm" data-paylink="${x.id}" title="Створити посилання на оплату карткою і скопіювати">Посилання</button><button class="cab-ghost sm" data-paid="${x.id}">✓ Отримали</button></span>`}</td></tr>`; }).join('')}
+    <td data-l="">${x.paid_at ? '' : `<span class="pbtns"><button class="cab-ghost sm" data-qr="${x.id}" title="QR і посилання для оплати переказом без комісії">QR</button>${CARD_PAY ? `<button class="cab-ghost sm" data-paylink="${x.id}" title="Посилання на оплату карткою">Картка</button>` : ''}<button class="cab-ghost sm" data-paid="${x.id}">✓ Отримали</button></span>`}</td></tr>`; }).join('')}
   </tbody></table></div>` : empty(f.pay === 'due' ? 'Очікуваних оплат немає.' : 'Оплат ще не було.')}${bankBlock()}`;
 }
 
@@ -323,15 +323,54 @@ function bankBlock() {
    ${tx.length ? `<ul class="plist">${tx.map(t => { const p = S.payments.find(x => x.id === t.payment_id);
      return `<li><span>${fDate(t.time)} · <b>${money(t.amount)}</b><small>${esc([t.counter_name, t.comment].filter(Boolean).join(' · ') || t.description || '')}</small></span>${p ? pill('Зараховано', 'green') + `<small class="cab-mute">${esc(projLabel(project(p.project_id)))}</small>` : `<label class="srch"><span class="vh">Зарахувати до оплати</span><select data-tx="${esc(t.id)}"><option value="">Зарахувати до…</option>${opts(t)}</select></label>`}</li>`; }).join('')}</ul>` : empty('Надходжень ще немає.')}</section>`;
 }
+/* QR для переказу за стандартом НБУ (формат 002), без комісії еквайрингу */
+const CARD_PAY = false; // оплата карткою через еквайринг monobank (з комісією) — вимкнено
+const W1251 = (() => { const m = {}; for (let k = 0; k < 64; k++) m[String.fromCharCode(0x410 + k)] = 0xC0 + k;
+  Object.assign(m, { 'Ё': 0xA8, 'ё': 0xB8, 'Є': 0xAA, 'є': 0xBA, 'І': 0xB2, 'і': 0xB3, 'Ї': 0xAF, 'ї': 0xBF, 'Ґ': 0xA5, 'ґ': 0xB4, '№': 0xB9, '«': 0xAB, '»': 0xBB, '—': 0x97, '–': 0x96, '’': 0x92, 'ʼ': 0x92, '‘': 0x91, '“': 0x93, '”': 0x94 }); return m; })();
+const toW1251 = str => [...String(str)].map(ch => { const c = ch.charCodeAt(0); return c < 128 ? c : (W1251[ch] ?? 0x3F); });
+const amountStr = n => { const v = Math.round(+n * 100) / 100; return Number.isInteger(v) ? String(v) : v.toFixed(2); };
+function nbuLink(x) {
+  const g = S.settings, iban = String(g.iban || '').replace(/\s/g, '').toUpperCase(), code = String(g.tax_id || '').replace(/\D/g, '');
+  if (!g.recipient || !/^UA\d{27}$/.test(iban) || !code) return '';
+  const p = project(x.project_id);
+  const purpose = `${x.pay_code || ''} Оплата за послуги студії звукозапису: ${p ? p.title : ''}`.trim().slice(0, 140);
+  const lines = ['BCD', '002', '2', 'UCT', '', String(g.recipient).slice(0, 70), iban, 'UAH' + amountStr(x.amount), code.slice(0, 10), '', '', purpose];
+  const bytes = toW1251(lines.join('\r\n') + '\r\n');
+  const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return 'https://bank.gov.ua/qr/' + b64;
+}
+function qrSvg(text) {
+  if (!window.UWQR || !text) return '';
+  const q = window.UWQR(text), n = q.n, pad = 4, size = n + pad * 2; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.dark(r, c)) d += `M${c + pad} ${r + pad}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="QR-код для оплати" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
 function payInfo(x) {
-  const g = S.settings;
-  return `<div class="payinfo"><button class="btn sm paynow" data-paynow="${x.id}">Оплатити<small>Apple Pay · Google Pay · картка</small></button>
-   ${g.iban ? `<details><summary>або переказом на рахунок</summary><dl>
+  const g = S.settings, link = nbuLink(x);
+  const card = CARD_PAY ? `<button class="cab-ghost paynow" data-paynow="${x.id}">Оплатити карткою<small>Apple Pay · Google Pay · комісія банку</small></button>` : '';
+  if (!g.iban) return `<div class="payinfo">${card}<p class="cab-mute cab-small">Реквізити для оплати ще не додані — зверніться до студії.</p></div>`;
+  return `<div class="payinfo">
+   ${link ? `<a class="btn sm paybank" href="${esc(link)}" target="_blank" rel="noopener">Оплатити в застосунку банку<small>без комісії</small></a>
+   <div class="qrbox">${qrSvg(link)}<p class="cab-mute cab-small">Або відскануйте камерою телефона чи сканером у застосунку банку — реквізити, сума й призначення заповняться самі.</p></div>` : ''}
+   ${card}
+   <details ${link ? '' : 'open'}><summary>Реквізити вручну</summary><dl>
      <dt>Отримувач</dt><dd>${esc(g.recipient || '—')}</dd>
-     ${g.tax_id ? `<dt>ІПН / ЄДРПОУ</dt><dd>${esc(g.tax_id)}</dd>` : ''}
+     ${g.tax_id ? `<dt>ІПН / ЄДРПОУ</dt><dd>${esc(g.tax_id)} <button type="button" class="cab-ghost sm" data-copy="${esc(String(g.tax_id).replace(/\s/g, ''))}">Копіювати</button></dd>` : ''}
      <dt>IBAN</dt><dd><code>${esc(g.iban)}</code> <button type="button" class="cab-ghost sm" data-copy="${esc(g.iban.replace(/\s/g, ''))}">Копіювати</button></dd>
-     <dt>Сума</dt><dd>${money(x.amount)}</dd>
-     <dt>Призначення</dt><dd><code>${esc(x.pay_code || '')}</code> ${x.pay_code ? `<button type="button" class="cab-ghost sm" data-copy="${esc(x.pay_code)}">Копіювати</button>` : ''}<small class="cab-mute">Обов'язково вкажіть цей код — тоді оплата зарахується сама.</small></dd></dl></details>` : ''}</div>`;
+     <dt>Сума</dt><dd>${money(x.amount)} <button type="button" class="cab-ghost sm" data-copy="${esc(amountStr(x.amount))}">Копіювати</button></dd>
+     <dt>Призначення</dt><dd><code>${esc(x.pay_code || '')}</code> ${x.pay_code ? `<button type="button" class="cab-ghost sm" data-copy="${esc(x.pay_code)}">Копіювати</button>` : ''}<small class="cab-mute">Обов'язково вкажіть цей код у призначенні — так студія швидко знайде вашу оплату.</small></dd></dl></details></div>`;
+}
+function showQr(x) {
+  const link = nbuLink(x), p = project(x.project_id);
+  const wrap = document.createElement('div'); wrap.className = 'cab-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'QR для оплати');
+  wrap.innerHTML = `<div class="cab-sheet qrsheet"><div class="ph"><h2>QR для оплати</h2><button type="button" class="cab-x" aria-label="Закрити">×</button></div>
+   <p><b>${money(x.amount)}</b> · ${esc(projLabel(p))}</p>
+   ${link ? `${qrSvg(link)}<p class="cab-mute cab-small">Покажіть артисту: він сканує QR у застосунку банку, і всі реквізити заповняться самі. Або надішліть посилання в месенджер.</p>
+   <div class="btns2"><button type="button" class="btn sm" data-copy="${esc(link)}">Скопіювати посилання</button></div>` : `<p class="cab-mute">Щоб створити QR, адміністратор має заповнити реквізити: отримувача, ІПН/ЄДРПОУ та IBAN (вкладка «Команда»).</p>`}</div>`;
+  document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
+  const close = () => { wrap.remove(); document.body.style.overflow = ''; };
+  wrap.querySelector('.cab-x').onclick = close; wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); }); wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  bindCopy(wrap); wrap.querySelector('.cab-x').focus();
 }
 async function getPayLink(id) {
   const r = await api.fn('mono-pay', { action: 'create', payment_id: id, return_hash: 'my' });
@@ -348,8 +387,8 @@ function teamView() {
     <td data-l="Артист"><select data-art="${p.id}"><option value="">${p.role === 'client' ? '— не вибрано —' : '— не артист —'}</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === p.artist_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td></tr>`).join('')}
    </tbody></table></div></section>
   <section class="panel"><div class="ph"><h2>Оплати monobank</h2>${S.settings.mono_accounts ? pill('Виписку підключено', 'green') : ''}</div>
-   <p class="cab-mute">Реквізити бачать артисти біля кнопки «Оплатити», щоб за бажанням заплатити переказом. Оплата карткою і автоматичні надходження запрацюють після кроків з інструкції <b>supabase/README.md</b>.</p>
-   <form class="fgridc" id="setf"><label class="cab-f">Отримувач<input name="recipient" placeholder="ФОП Прізвище Ім'я" value="${esc(S.settings.recipient || '')}"></label><label class="cab-f">ІПН / ЄДРПОУ<input name="tax_id" inputmode="numeric" value="${esc(S.settings.tax_id || '')}"></label><label class="cab-f full">IBAN рахунку ФОП<input name="iban" placeholder="UA…" value="${esc(S.settings.iban || '')}"></label></form>
+   <p class="cab-mute">З цих реквізитів для кожної оплати створюється QR-код за стандартом НБУ: артист сканує його в застосунку банку й платить без комісії. Заповніть усі три поля.</p>
+   <form class="fgridc" id="setf"><label class="cab-f">Отримувач<input name="recipient" placeholder="ФОП Прізвище Ім'я або ТОВ «…»" value="${esc(S.settings.recipient || '')}"></label><label class="cab-f">ІПН / ЄДРПОУ<input name="tax_id" inputmode="numeric" value="${esc(S.settings.tax_id || '')}"></label><label class="cab-f full">IBAN рахунку ФОП<input name="iban" placeholder="UA…" value="${esc(S.settings.iban || '')}"></label></form>
    <div class="btns2"><button class="btn sm" id="saveset">Зберегти реквізити</button><button class="cab-ghost" id="bankset">${S.settings.mono_accounts ? 'Оновити виписку monobank' : 'Підключити виписку monobank'}</button></div></section>
   <section class="panel"><div class="ph"><h2>Google Календар</h2></div><p class="cab-mute">Сесії, дедлайни й очікувані оплати самі потрапляють у спільний календар студії при кожному збереженні. Якщо календар підключили пізніше або подію видалили вручну, синхронізуйте все заново.</p>
    <button class="cab-ghost" id="resync">Синхронізувати все з календарем</button></section>`;
@@ -448,11 +487,12 @@ function bind(v) {
   v.querySelectorAll('[data-edit]').forEach(r => { const go = () => edit(r.dataset.edit, r.dataset.id); r.onclick = e => { if (!e.target.closest('select,button,a')) go(); }; r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) go(); }; });
   v.querySelectorAll('[data-stagefor]').forEach(s => s.onchange = () => save('projects', s.dataset.stagefor, { stage: s.value }, 'Стадію змінено'));
   v.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => save('payments', b.dataset.paid, { paid_at: today() }, 'Позначено як оплачено'));
+  v.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => showQr(S.payments.find(x => x.id === b.dataset.qr)));
   v.querySelectorAll('[data-paylink]').forEach(b => b.onclick = async () => {
     b.disabled = true; b.textContent = '…';
     try { const url = await getPayLink(b.dataset.paylink); if (url === 'demo') { toast('Демо: тут було б посилання monobank'); } else { try { await navigator.clipboard.writeText(url); toast('Посилання на оплату скопійовано — надішліть артисту'); } catch (e) { prompt('Посилання на оплату:', url); } } }
     catch (e) { toast('Не вдалося: ' + (e.message || e), true); }
-    b.disabled = false; b.textContent = 'Посилання';
+    b.disabled = false; b.textContent = 'Картка';
   });
   v.querySelectorAll('[data-tx]').forEach(sel => sel.onchange = async () => {
     const pid = sel.value; if (!pid) return; const tx = S.bankTx.find(t => t.id === sel.dataset.tx);
