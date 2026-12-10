@@ -1,0 +1,419 @@
+/* UWELL · кабінет студії: проєкти, оплати, дедлайни, сесії */
+(() => {
+'use strict';
+const root = document.getElementById('cab');
+if (!root) return;
+
+/* ── довідники ── */
+const STAGES = ['Домовленість', 'Демо', 'Запис', 'Зведення', 'Мастеринг', 'Обкладинка / відео', 'Реліз', 'Готово', 'На паузі'];
+const FLOW = STAGES.slice(0, 8);
+const STAGE_HUE = { 'Домовленість': 'gray', 'Демо': 'purple', 'Запис': 'red', 'Зведення': 'orange', 'Мастеринг': 'yellow', 'Обкладинка / відео': 'teal', 'Реліз': 'blue', 'Готово': 'green', 'На паузі': 'gray' };
+const KINDS = ['Запис', 'Зведення', 'Мастеринг', 'Зйомка', 'Зустріч'];
+const SSTATUS = ['Заплановано', 'Проведено', 'Скасовано'];
+const METHODS = ['Картка', 'Готівка', 'Рахунок / ФОП', 'Інше'];
+const ROLES = { admin: 'Адмін', staff: 'Команда', client: 'Артист' };
+
+/* ── дрібниці ── */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 }).format(Math.round(+n || 0)) + ' ₴';
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => isoDay(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDay(d); };
+const fDate = s => s ? new Date(s.length > 10 ? s : s + 'T12:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }) : '—';
+const fDay = s => new Date(s + 'T12:00:00').toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
+const fTime = s => new Date(s).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+const dayOf = s => isoDay(new Date(s));
+const daysTo = s => Math.round((new Date(s + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
+const rel = s => { const n = daysTo(s); return n === 0 ? 'сьогодні' : n === 1 ? 'завтра' : n === -1 ? 'вчора' : n < 0 ? `${-n} дн. тому` : `через ${n} дн.`; };
+const pill = (t, hue) => `<span class="pl-${hue || 'gray'} pill">${esc(t)}</span>`;
+const by = k => (a, b) => (a[k] ?? '') < (b[k] ?? '') ? -1 : (a[k] ?? '') > (b[k] ?? '') ? 1 : 0;
+
+/* ── дані: Supabase або демо ── */
+const cfg = window.UWELL_CABINET || {};
+let demo = false;
+try { if (location.hash === '#demo') sessionStorage.setItem('cab_demo', '1'); demo = sessionStorage.getItem('cab_demo') === '1'; } catch (e) { demo = location.hash === '#demo'; }
+const live = !!(cfg.url && cfg.key && window.supabase);
+if (!live && !demo) { root.innerHTML = notReady(); bindNotReady(); return; }
+const api = demo ? demoApi() : supaApi();
+
+function supaApi() {
+  const sb = window.supabase.createClient(cfg.url, cfg.key);
+  const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  const redirect = location.origin + location.pathname;
+  return {
+    sb,
+    async user() { const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+    onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => cb(ev, s?.user || null)); },
+    signIn: (email, password) => sb.auth.signInWithPassword({ email, password }).then(ok),
+    signUp: (email, password, full_name) => sb.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: redirect } }).then(ok),
+    reset: email => sb.auth.resetPasswordForEmail(email, { redirectTo: redirect }).then(ok),
+    setPassword: password => sb.auth.updateUser({ password }).then(ok),
+    signOut: () => sb.auth.signOut(),
+    list: t => sb.from(t).select('*').then(ok),
+    insert: (t, row) => sb.from(t).insert(row).select().single().then(ok),
+    update: (t, id, patch) => sb.from(t).update(patch).eq('id', id).select().single().then(ok),
+    remove: (t, id) => sb.from(t).delete().eq('id', id).then(ok),
+    cal: body => sb.functions.invoke('calendar-sync', { body }).then(({ data, error }) => { if (error) throw error; return data; }),
+  };
+}
+
+function demoApi() {
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const t = today(), at = (d, h, m = 0) => { const x = new Date(addDays(t, d) + 'T00:00:00'); x.setHours(h, m); return x.toISOString(); };
+  const A = [['NOVA', 'Олена', '+380 67 000 00 01', '@nova.music'], ['KRAIT', 'Максим', '+380 50 000 00 02', '@krait'], ['Сонячні', 'Ірина', '+380 63 000 00 03', '@sonyachni.band'], ['DIMA FLOW', 'Дмитро', '+380 93 000 00 04', '@dimaflow']]
+    .map(([name, contact, phone, social]) => ({ id: uid(), name, contact, phone, social, email: '', notes: '' }));
+  const P = [[0, 'Сингл «Небо»', 'Трек під ключ', 'Зведення', 5, 18000, 'Саша'], [0, 'Кліп «Небо»', 'Відеокліп', 'Домовленість', 30, 45000, 'Влад'], [1, 'EP «Ніч»', 'Запис + зведення 4 треків', 'Запис', 12, 32000, 'Саша'],
+    [2, 'Пісня до весілля', 'Аранжування', 'Мастеринг', -2, 9000, 'Олег'], [3, 'Трек «Квартал»', 'Зведення і мастеринг', 'Готово', -10, 6000, 'Олег'], [3, 'Альбом', 'Запис 8 треків', 'На паузі', null, 60000, 'Саша']]
+    .map(([a, title, service, stage, dl, price, responsible]) => ({ id: uid(), artist_id: A[a].id, title, service, stage, deadline: dl == null ? null : addDays(t, dl), price, responsible, notes: '' }));
+  const Y = [[0, 9000, null, -20, 'Картка'], [0, 9000, 3, null, ''], [1, 15000, null, -12, 'Готівка'], [1, 15000, 9, null, ''], [2, 16000, null, -15, 'Рахунок / ФОП'], [2, 16000, -1, null, ''], [3, 4500, null, -25, 'Картка'], [3, 4500, -4, null, ''], [4, 6000, null, -9, 'Картка'], [5, 20000, null, -60, 'Готівка']]
+    .map(([p, amount, due, paid, method]) => ({ id: uid(), project_id: P[p].id, amount, due_date: due == null ? null : addDays(t, due), paid_at: paid == null ? null : addDays(t, paid), method, note: '' }));
+  const S = [[1, 2, 0, 12, 15, 'Запис', 'Саша', 'Заплановано'], [0, 0, 0, 17, 20, 'Зведення', 'Саша', 'Заплановано'], [2, 3, 1, 11, 13, 'Мастеринг', 'Олег', 'Заплановано'], [1, 2, 3, 14, 18, 'Запис', 'Саша', 'Заплановано'], [0, 1, 6, 10, 12, 'Зустріч', 'Влад', 'Заплановано'], [3, 4, -3, 15, 17, 'Мастеринг', 'Олег', 'Проведено']]
+    .map(([a, p, d, h1, h2, kind, engineer, status]) => ({ id: uid(), artist_id: A[a].id, project_id: P[p].id, starts_at: at(d, h1), ends_at: at(d, h2), kind, engineer, status, note: '' }));
+  const R = [{ id: 'me', email: 'demo@uwell.kyiv.ua', full_name: 'Демо-адмін', role: 'admin', artist_id: null }, { id: uid(), email: 'sasha@uwell.kyiv.ua', full_name: 'Саша', role: 'staff', artist_id: null }, { id: uid(), email: 'nova@gmail.com', full_name: 'Олена (NOVA)', role: 'client', artist_id: A[0].id }];
+  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R };
+  const wait = v => new Promise(r => setTimeout(() => r(v), 60));
+  return {
+    demo: true,
+    user: () => wait({ id: 'me', email: 'demo@uwell.kyiv.ua' }),
+    onAuth() {}, signIn: wait, signUp: wait, reset: wait, setPassword: wait,
+    signOut() { try { sessionStorage.removeItem('cab_demo'); } catch (e) {} location.hash = ''; location.reload(); return wait(); },
+    list: t => wait(db[t].map(r => ({ ...r }))),
+    insert: (t, row) => { const r = { id: uid(), ...row }; db[t].push(r); return wait({ ...r }); },
+    update: (t, id, patch) => { const r = db[t].find(x => x.id === id); Object.assign(r, patch); return wait({ ...r }); },
+    remove: (t, id) => { db[t] = db[t].filter(x => x.id !== id); if (t === 'projects') { db.payments = db.payments.filter(x => x.project_id !== id); } if (t === 'artists') { const ps = db.projects.filter(p => p.artist_id === id).map(p => p.id); db.projects = db.projects.filter(p => p.artist_id !== id); db.payments = db.payments.filter(x => !ps.includes(x.project_id)); db.sessions = db.sessions.filter(x => x.artist_id !== id); } return wait(); },
+    cal: () => wait({ ok: true, demo: true }),
+  };
+}
+
+/* ── стан ── */
+const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false } };
+const isStaff = () => !S.asClient && S.profile && (S.profile.role === 'admin' || S.profile.role === 'staff');
+const isAdmin = () => !S.asClient && S.profile?.role === 'admin';
+const artist = id => S.artists.find(a => a.id === id);
+const project = id => S.projects.find(p => p.id === id);
+const aName = id => artist(id)?.name || '—';
+const paidOf = pid => S.payments.filter(x => x.project_id === pid && x.paid_at).reduce((s, x) => s + +x.amount, 0);
+const debtOf = p => Math.max(0, +p.price - paidOf(p.id));
+const projLabel = p => p ? `${aName(p.artist_id)} — ${p.title}` : '—';
+
+async function loadAll() {
+  const [artists, projects, payments, sessions] = await Promise.all(['artists', 'projects', 'payments', 'sessions'].map(t => api.list(t)));
+  Object.assign(S, { artists: artists.sort(by('name')), projects, payments, sessions });
+  S.profiles = await api.list('profiles');
+  S.profile = S.profiles.find(p => p.id === S.user.id) || null;
+}
+
+/* календар: тихо, помилка лише в рядку стану */
+async function cal(body) {
+  if (!isStaff()) return;
+  try { const r = await api.cal(body); if (r && r.error) throw new Error(r.error); }
+  catch (e) { toast('Збережено, але Google Календар не оновився: ' + (e.message || e), true); }
+}
+
+/* ── каркас ── */
+function notReady() {
+  return `<div class="cab-auth"><div class="cab-box"><span class="eyebrow">Кабінет</span><h1 class="cab-h">Кабінет ще підключається</h1>
+  <p class="cab-mute">Сайт поки не з'єднаний з базою даних. Як тільки адміністратор додасть ключі, тут з'явиться вхід для команди й артистів.</p>
+  <button class="btn" id="cab-demo">Подивитися демо</button></div></div>`;
+}
+function bindNotReady() { document.getElementById('cab-demo').onclick = () => { location.hash = '#demo'; location.reload(); }; }
+
+function authScreen(mode = 'in', msg = '') {
+  const t = { in: ['Вхід у кабінет', 'Увійти'], up: ['Створити акаунт', 'Зареєструватися'], forgot: ['Відновити пароль', 'Надіслати посилання'], newpw: ['Новий пароль', 'Зберегти пароль'] }[mode];
+  root.innerHTML = `<div class="cab-auth"><form class="cab-box" id="af" novalidate>
+   <span class="eyebrow">UWELL · Кабінет</span><h1 class="cab-h">${t[0]}</h1>
+   ${mode === 'up' ? '<label class="cab-f">Ім\'я або назва артиста<input name="name" autocomplete="name" required></label>' : ''}
+   ${mode !== 'newpw' ? '<label class="cab-f">Пошта<input name="email" type="email" autocomplete="email" required></label>' : ''}
+   ${mode === 'in' || mode === 'up' || mode === 'newpw' ? `<label class="cab-f">Пароль<input name="pw" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required></label>` : ''}
+   <p class="cab-msg" id="am" role="alert">${esc(msg)}</p>
+   <button class="btn" type="submit">${t[1]}</button>
+   <div class="cab-links">${mode === 'in' ? '<a href="#" data-m="up">Створити акаунт</a><a href="#" data-m="forgot">Забули пароль?</a>' : mode === 'newpw' ? '' : '<a href="#" data-m="in">Я вже маю акаунт</a>'}</div>
+   ${mode === 'up' ? '<p class="cab-mute cab-small">Після реєстрації студія відкриє вам доступ до ваших проєктів.</p>' : ''}
+  </form></div>`;
+  root.querySelectorAll('[data-m]').forEach(a => a.onclick = e => { e.preventDefault(); authScreen(a.dataset.m); });
+  const f = root.querySelector('#af'), m = root.querySelector('#am');
+  f.onsubmit = async e => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const b = f.querySelector('button'); b.disabled = true; m.className = 'cab-msg';
+    try {
+      if (mode === 'in') { await api.signIn(v.email.trim(), v.pw); await boot(); }
+      else if (mode === 'up') { const r = await api.signUp(v.email.trim(), v.pw, v.name.trim()); if (r?.session) await boot(); else authScreen('in', 'Готово! Підтвердіть пошту за посиланням у листі, потім увійдіть.'); }
+      else if (mode === 'forgot') { await api.reset(v.email.trim()); m.classList.add('ok'); m.textContent = 'Посилання для нового пароля надіслано на пошту.'; }
+      else { await api.setPassword(v.pw); history.replaceState(null, '', location.pathname); await boot(); }
+    } catch (x) { m.textContent = humanErr(x); } finally { b.disabled = false; }
+  };
+}
+const humanErr = x => { const s = String(x.message || x); return /Invalid login/i.test(s) ? 'Неправильна пошта або пароль.' : /Email not confirmed/i.test(s) ? 'Спершу підтвердіть пошту за посиланням у листі.' : /already registered/i.test(s) ? 'Така пошта вже зареєстрована. Увійдіть або відновіть пароль.' : /least 6/i.test(s) ? 'Пароль — щонайменше 6 символів.' : /rate limit/i.test(s) ? 'Забагато спроб. Спробуйте за кілька хвилин.' : s; };
+
+function shell() {
+  const tabs = isStaff()
+    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : [])]
+    : [['my', 'Мої проєкти']];
+  if (!tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
+  const who = S.asClient ? (S.artists[0]?.contact || S.artists[0]?.name || 'артист') : (S.profile?.full_name || S.user.email);
+  root.innerHTML = `${api.demo ? `<div class="cab-demo"><p><b>Демо-режим:</b> вигадані дані, нічого не зберігається.</p><span><button data-as="staff" aria-pressed="${!S.asClient}">Як команда</button><button data-as="client" aria-pressed="${S.asClient}">Як артист</button></span></div>` : ''}
+  <div class="cab-top"><div><span class="eyebrow">Кабінет</span><h1 class="cab-h">${isStaff() ? 'Студія UWELL' : 'Привіт, ' + esc(who.split(' ')[0])}</h1></div>
+   <div class="cab-me"><span>${esc(who)}<small>${esc(S.asClient ? 'Артист' : ROLES[S.profile?.role] || '')}</small></span><button class="cab-ghost" id="out">Вийти</button></div></div>
+  ${tabs.length > 1 ? `<nav class="cab-tabs" aria-label="Розділи кабінету">${tabs.map(([k, l]) => `<a href="#${k}" ${k === S.view ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : ''}
+  <div id="cv"></div><div class="cab-toast" id="toast" role="status"></div>`;
+  root.querySelector('#out').onclick = () => api.signOut().then(() => authScreen('in'));
+  root.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { S.asClient = b.dataset.as === 'client'; if (S.asClient) S.view = 'my'; else S.view = 'overview'; history.replaceState(null, '', '#' + S.view); shell(); });
+  view();
+}
+
+function view() {
+  const v = root.querySelector('#cv'); if (!v) return;
+  root.querySelectorAll('.cab-tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + S.view));
+  if (!isStaff()) { v.innerHTML = clientView(); bindClient(v); return; }
+  v.innerHTML = ({ overview, projects: projectsView, payments: paymentsView, sessions: sessionsView, artists: artistsView, team: teamView })[S.view]();
+  bind(v);
+}
+const VIEWS = ['overview', 'projects', 'payments', 'sessions', 'artists', 'team', 'my'];
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && root.querySelector('#cv')) { S.view = h; shell(); } });
+
+/* ── огляд ── */
+function overview() {
+  const t = today(), wk = addDays(t, 7), hz = addDays(t, 14);
+  const debt = S.projects.reduce((s, p) => s + debtOf(p), 0);
+  const unpaid = S.payments.filter(x => !x.paid_at && x.due_date);
+  const late = unpaid.filter(x => x.due_date < t);
+  const dls = S.projects.filter(p => p.deadline && p.stage !== 'Готово' && p.stage !== 'На паузі');
+  const todayS = S.sessions.filter(s => dayOf(s.starts_at) === t && s.status !== 'Скасовано');
+  const monthPaid = S.payments.filter(x => x.paid_at && x.paid_at.slice(0, 7) === t.slice(0, 7)).reduce((s, x) => s + +x.amount, 0);
+  const items = [
+    ...unpaid.filter(x => x.due_date <= hz).map(x => ({ d: x.due_date, k: 'pay', late: x.due_date < t, t: `Оплата ${money(x.amount)}`, s: projLabel(project(x.project_id)), go: 'payments' })),
+    ...dls.filter(p => p.deadline <= hz).map(p => ({ d: p.deadline, k: 'dl', late: p.deadline < t, t: `Дедлайн: ${p.title}`, s: `${aName(p.artist_id)} · ${p.stage}`, go: 'projects' })),
+    ...S.sessions.filter(s => s.status === 'Заплановано' && dayOf(s.starts_at) >= t && dayOf(s.starts_at) <= hz).map(s => ({ d: dayOf(s.starts_at), k: 'ses', t: `${fTime(s.starts_at)} ${s.kind}`, s: `${aName(s.artist_id)}${s.engineer ? ' · ' + s.engineer : ''}`, go: 'sessions' })),
+  ].sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.d.localeCompare(b.d));
+  const ico = { pay: '₴', dl: '!', ses: '●' };
+  const counts = STAGES.map(st => [st, S.projects.filter(p => p.stage === st).length]).filter(x => x[1]);
+  const max = Math.max(1, ...counts.map(x => x[1]));
+  return `<div class="kpis">
+    ${kpi('Борг артистів', money(debt), `${S.projects.filter(p => debtOf(p) > 0).length} проєктів не оплачено повністю`, debt > 0 ? 'warn' : '')}
+    ${kpi('Прострочені оплати', late.length, late.length ? money(late.reduce((s, x) => s + +x.amount, 0)) : 'усе вчасно', late.length ? 'bad' : 'good')}
+    ${kpi('Дедлайни за 7 днів', dls.filter(p => p.deadline >= t && p.deadline <= wk).length, dls.filter(p => p.deadline < t).length ? `${dls.filter(p => p.deadline < t).length} уже прострочено` : 'прострочених немає', dls.some(p => p.deadline < t) ? 'bad' : '')}
+    ${kpi('Сесії сьогодні', todayS.length, todayS.length ? todayS.map(s => fTime(s.starts_at)).join(', ') : 'студія вільна')}
+  </div>
+  <div class="cab-2">
+   <section class="panel"><div class="ph"><h2>Найближчі 2 тижні</h2><span class="cab-mute">Отримано цього місяця: <b>${money(monthPaid)}</b></span></div>
+    ${items.length ? `<ul class="agenda">${items.map(i => `<li class="${i.late ? 'late' : ''}"><a href="#${i.go}"><i class="ai-${i.k}">${ico[i.k]}</i><span class="ad">${fDate(i.d)}<small>${i.late ? 'прострочено, ' : ''}${rel(i.d)}</small></span><span class="at">${esc(i.t)}<small>${esc(i.s)}</small></span></a></li>`).join('')}</ul>` : empty('На два тижні вперед нічого не заплановано.')}
+   </section>
+   <section class="panel"><div class="ph"><h2>Проєкти за стадіями</h2><a class="cab-link" href="#projects">Усі проєкти →</a></div>
+    ${counts.length ? `<ul class="bars">${counts.map(([st, n]) => `<li><span>${esc(st)}</span><span class="bar"><i class="pl-${STAGE_HUE[st]}" style="width:${n / max * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : empty('Проєктів ще немає.')}
+   </section>
+  </div>`;
+}
+const kpi = (l, v, s, tone = '') => `<div class="kpi ${tone}"><span>${l}</span><b>${typeof v === 'number' ? v : esc(v)}</b><small>${esc(s)}</small></div>`;
+const empty = t => `<p class="cab-empty">${esc(t)}</p>`;
+
+/* ── проєкти ── */
+function projectsView() {
+  const f = S.f, t = today();
+  let rows = S.projects.filter(p => (f.stage === 'all' || (f.stage === 'active' ? !['Готово', 'На паузі'].includes(p.stage) : p.stage === f.stage)) && (!f.artist || p.artist_id === f.artist) && (!f.q || (p.title + ' ' + aName(p.artist_id) + ' ' + (p.service || '')).toLowerCase().includes(f.q.toLowerCase())));
+  rows.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  return `<div class="toolbar">${search()}${artistFilter()}<button class="btn sm" data-new="project">+ Проєкт</button></div>
+  <div class="cchips">${[['active', 'Активні'], ['all', 'Усі'], ...STAGES.map(s => [s, s])].map(([k, l]) => `<button data-stage="${esc(k)}" aria-pressed="${f.stage === k}">${esc(l)} <small>${k === 'all' ? S.projects.length : k === 'active' ? S.projects.filter(p => !['Готово', 'На паузі'].includes(p.stage)).length : S.projects.filter(p => p.stage === k).length}</small></button>`).join('')}</div>
+  ${rows.length ? `<div class="tbl"><table class="ct cstack"><thead><tr><th>Проєкт</th><th>Стадія</th><th>Дедлайн</th><th>Оплата</th><th class="r">Залишок</th></tr></thead><tbody>
+  ${rows.map(p => { const paid = paidOf(p.id), pr = +p.price, pc = pr ? Math.min(100, paid / pr * 100) : 0, late = p.deadline && p.deadline < t && p.stage !== 'Готово';
+    return `<tr data-edit="project" data-id="${p.id}" tabindex="0"><td data-l="Проєкт"><b>${esc(p.title)}</b><small>${esc(aName(p.artist_id))}${p.service ? ' · ' + esc(p.service) : ''}</small></td>
+    <td data-l="Стадія"><select class="stsel pl-${STAGE_HUE[p.stage]}" data-stagefor="${p.id}" aria-label="Стадія">${STAGES.map(s => `<option ${s === p.stage ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+    <td data-l="Дедлайн" class="${late ? 'bad' : ''}">${p.deadline ? fDate(p.deadline) + `<small>${rel(p.deadline)}</small>` : '—'}</td>
+    <td data-l="Оплата"><span class="cprog"><i style="width:${pc}%"></i></span><small>${money(paid)} з ${money(pr)}</small></td>
+    <td data-l="Залишок" class="r ${debtOf(p) ? 'warn' : 'good'}"><b>${debtOf(p) ? money(debtOf(p)) : 'оплачено'}</b></td></tr>`; }).join('')}
+  </tbody></table></div>` : empty(S.projects.length ? 'Нічого не знайдено за цими фільтрами.' : 'Проєктів ще немає. Додайте перший.')}`;
+}
+const search = () => `<label class="srch"><span class="vh">Пошук</span><input type="search" id="q" placeholder="Пошук" value="${esc(S.f.q)}"></label>`;
+const artistFilter = () => `<label class="srch"><span class="vh">Артист</span><select id="fa"><option value="">Усі артисти</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === S.f.artist ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`;
+
+/* ── оплати ── */
+function paymentsView() {
+  const t = today(), f = S.f;
+  const match = x => { const p = project(x.project_id); return (!f.artist || p?.artist_id === f.artist) && (!f.q || projLabel(p).toLowerCase().includes(f.q.toLowerCase())); };
+  const due = S.payments.filter(x => !x.paid_at && match(x)).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const paid = S.payments.filter(x => x.paid_at && match(x)).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
+  const list = f.pay === 'due' ? due : paid;
+  return `<div class="toolbar">${search()}${artistFilter()}<button class="btn sm" data-new="payment">+ Оплата</button></div>
+  <div class="cchips"><button data-pay="due" aria-pressed="${f.pay === 'due'}">Очікуються <small>${due.length} · ${money(due.reduce((s, x) => s + +x.amount, 0))}</small></button><button data-pay="paid" aria-pressed="${f.pay === 'paid'}">Оплачені <small>${paid.length} · ${money(paid.reduce((s, x) => s + +x.amount, 0))}</small></button></div>
+  ${list.length ? `<div class="tbl"><table class="ct cstack"><thead><tr><th>${f.pay === 'due' ? 'Термін' : 'Дата'}</th><th>Проєкт</th><th class="r">Сума</th><th>Статус</th><th></th></tr></thead><tbody>
+  ${list.map(x => { const p = project(x.project_id), late = !x.paid_at && x.due_date && x.due_date < t;
+    return `<tr data-edit="payment" data-id="${x.id}" tabindex="0"><td data-l="${f.pay === 'due' ? 'Термін' : 'Дата'}" class="${late ? 'bad' : ''}">${fDate(x.paid_at || x.due_date)}<small>${x.paid_at ? esc(x.method || '') : x.due_date ? rel(x.due_date) : 'без дати'}</small></td>
+    <td data-l="Проєкт"><b>${esc(p?.title || '—')}</b><small>${esc(aName(p?.artist_id))}${x.note ? ' · ' + esc(x.note) : ''}</small></td>
+    <td data-l="Сума" class="r"><b>${money(x.amount)}</b></td>
+    <td data-l="Статус">${x.paid_at ? pill('Оплачено', 'green') : late ? pill('Прострочено', 'red') : pill('Очікується', 'yellow')}</td>
+    <td data-l="">${x.paid_at ? '' : `<button class="cab-ghost sm" data-paid="${x.id}">Оплачено ✓</button>`}</td></tr>`; }).join('')}
+  </tbody></table></div>` : empty(f.pay === 'due' ? 'Очікуваних оплат немає.' : 'Оплат ще не було.')}`;
+}
+
+/* ── сесії ── */
+function sessionsView() {
+  const t = today(), f = S.f;
+  const list = S.sessions.filter(s => (f.past ? dayOf(s.starts_at) < t : dayOf(s.starts_at) >= t) && (!f.artist || s.artist_id === f.artist)).sort(by('starts_at'));
+  if (f.past) list.reverse();
+  const days = [...new Set(list.map(s => dayOf(s.starts_at)))];
+  return `<div class="toolbar">${artistFilter()}<button class="btn sm" data-new="session">+ Сесія</button></div>
+  <div class="cchips"><button data-past="0" aria-pressed="${!f.past}">Наступні</button><button data-past="1" aria-pressed="${f.past}">Минулі</button></div>
+  ${days.length ? days.map(d => `<section class="day"><h3>${esc(fDay(d))}<small>${rel(d)}</small></h3>
+   ${list.filter(s => dayOf(s.starts_at) === d).map(s => `<div class="ses ${s.status === 'Скасовано' ? 'off' : ''}" data-edit="session" data-id="${s.id}" tabindex="0"><span class="st">${fTime(s.starts_at)}<small>до ${fTime(s.ends_at)}</small></span>
+    <span class="sb"><b>${esc(s.kind)} · ${esc(aName(s.artist_id))}</b><small>${esc([project(s.project_id)?.title, s.engineer && 'звукорежисер ' + s.engineer, s.note].filter(Boolean).join(' · '))}</small></span>
+    ${pill(s.status, s.status === 'Проведено' ? 'green' : s.status === 'Скасовано' ? 'gray' : 'blue')}</div>`).join('')}</section>`).join('') : empty(f.past ? 'Минулих сесій немає.' : 'Найближчих сесій немає.')}`;
+}
+
+/* ── артисти ── */
+function artistsView() {
+  const q = S.f.q.toLowerCase();
+  const list = S.artists.filter(a => !q || (a.name + ' ' + (a.contact || '')).toLowerCase().includes(q));
+  return `<div class="toolbar">${search()}<button class="btn sm" data-new="artist">+ Артист</button></div>
+  ${list.length ? `<div class="agrid">${list.map(a => { const ps = S.projects.filter(p => p.artist_id === a.id), d = ps.reduce((s, p) => s + debtOf(p), 0), acc = S.profiles.filter(p => p.artist_id === a.id);
+    return `<article class="acard" data-edit="artist" data-id="${a.id}" tabindex="0"><h3>${esc(a.name)}</h3><p>${esc([a.contact, a.phone].filter(Boolean).join(' · ') || 'Контакти не додано')}</p>${a.social ? `<p class="cab-mute">${esc(a.social)}</p>` : ''}
+    <div class="arow"><span>${ps.filter(p => !['Готово', 'На паузі'].includes(p.stage)).length} активн. з ${ps.length}</span><span class="${d ? 'warn' : 'good'}">${d ? 'борг ' + money(d) : 'без боргу'}</span></div>
+    <small class="cab-mute">${acc.length ? 'Кабінет: ' + esc(acc.map(p => p.email).join(', ')) : 'Кабінет не підключено'}</small></article>`; }).join('')}</div>` : empty('Артистів ще немає.')}`;
+}
+
+/* ── команда (адмін) ── */
+function teamView() {
+  return `<section class="panel"><div class="ph"><h2>Доступи</h2></div>
+   <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Команда</b> бачить і змінює все. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста.</p>
+   <div class="tbl"><table class="ct cstack"><thead><tr><th>Людина</th><th>Роль</th><th>Артист</th></tr></thead><tbody>
+   ${S.profiles.slice().sort(by('email')).map(p => `<tr><td data-l="Людина"><b>${esc(p.full_name || '—')}</b><small>${esc(p.email)}</small></td>
+    <td data-l="Роль"><select data-role="${p.id}" ${p.id === S.user.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td data-l="Артист">${p.role === 'client' ? `<select data-art="${p.id}"><option value="">— не вибрано —</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === p.artist_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : '<span class="cab-mute">усі</span>'}</td></tr>`).join('')}
+   </tbody></table></div></section>
+  <section class="panel"><div class="ph"><h2>Google Календар</h2></div><p class="cab-mute">Сесії, дедлайни й очікувані оплати самі потрапляють у спільний календар студії при кожному збереженні. Якщо календар підключили пізніше або подію видалили вручну, синхронізуйте все заново.</p>
+   <button class="cab-ghost" id="resync">Синхронізувати все з календарем</button></section>`;
+}
+
+/* ── кабінет артиста ── */
+function clientView() {
+  const aid = S.asClient ? S.artists[0]?.id : S.profile?.artist_id;
+  if (!aid) return `<section class="panel"><h2>Доступ ще не відкрито</h2><p class="cab-mute">Ви зареєстровані. Студія UWELL підключить ваш профіль до ваших проєктів, і тут з'являться стадії, дедлайни, оплати й сесії. Питання — <a href="tel:+380633164656">+38 063 316 46 56</a>.</p></section>`;
+  const t = today(), ps = S.projects.filter(p => p.artist_id === aid).sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  const pays = S.payments.filter(x => ps.some(p => p.id === x.project_id));
+  const due = pays.filter(x => !x.paid_at).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const ses = S.sessions.filter(s => s.artist_id === aid && dayOf(s.starts_at) >= t && s.status === 'Заплановано').sort(by('starts_at'));
+  const debt = ps.reduce((s, p) => s + debtOf(p), 0), nextDl = ps.find(p => p.deadline && p.deadline >= t && p.stage !== 'Готово');
+  return `${S.asClient ? `<p class="cab-mute">Так кабінет бачить артист <b>${esc(aName(aid))}</b>.</p>` : ''}<div class="kpis">
+   ${kpi('До оплати', money(debt), due[0]?.due_date ? `наступна: ${fDate(due[0].due_date)}, ${money(due[0].amount)}` : 'усе оплачено', debt ? 'warn' : 'good')}
+   ${kpi('Найближчий дедлайн', nextDl ? fDate(nextDl.deadline) : '—', nextDl ? nextDl.title + ' · ' + rel(nextDl.deadline) : 'немає')}
+   ${kpi('Наступна сесія', ses[0] ? fDate(ses[0].starts_at) : '—', ses[0] ? `${fTime(ses[0].starts_at)} · ${ses[0].kind}` : 'не заплановано')}</div>
+  <h2 class="cab-h2">Проєкти</h2>
+  ${ps.length ? ps.map(p => { const i = FLOW.indexOf(p.stage), paid = paidOf(p.id);
+    return `<article class="panel proj"><div class="ph"><h3>${esc(p.title)}</h3>${pill(p.stage, STAGE_HUE[p.stage])}</div>${p.service ? `<p class="cab-mute">${esc(p.service)}</p>` : ''}
+    <ol class="csteps">${FLOW.map((s, k) => `<li class="${i >= 0 && (k < i || p.stage === 'Готово') ? 'is-done' : k === i ? 'is-now' : ''}"><span>${esc(s)}</span></li>`).join('')}</ol>
+    <div class="arow"><span>Дедлайн: <b>${p.deadline ? fDate(p.deadline) : '—'}</b></span><span>Оплачено <b>${money(paid)}</b> з ${money(p.price)}</span></div></article>`; }).join('') : empty('Проєктів поки немає.')}
+  <div class="cab-2"><section class="panel"><div class="ph"><h2>Оплати</h2></div>${pays.length ? `<ul class="plist">${[...due, ...pays.filter(x => x.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at))].map(x => `<li><span>${fDate(x.paid_at || x.due_date)}<small>${esc(project(x.project_id)?.title)}</small></span><b>${money(x.amount)}</b>${x.paid_at ? pill('Оплачено', 'green') : x.due_date && x.due_date < t ? pill('Прострочено', 'red') : pill('До оплати', 'yellow')}</li>`).join('')}</ul>` : empty('Оплат ще немає.')}</section>
+  <section class="panel"><div class="ph"><h2>Сесії на студії</h2></div>${ses.length ? `<ul class="plist">${ses.map(s => `<li><span>${fDate(s.starts_at)}<small>${fTime(s.starts_at)}–${fTime(s.ends_at)}</small></span><b>${esc(s.kind)}</b>${pill(rel(dayOf(s.starts_at)), 'blue')}</li>`).join('')}</ul>` : empty('Найближчих сесій немає.')}<p class="cab-mute cab-small">Студія: Київ, вул. Євгена Чикаленка, 8Б</p></section></div>`;
+}
+function bindClient() {}
+
+/* ── події ── */
+function bind(v) {
+  const q = v.querySelector('#q'); if (q) q.oninput = () => { S.f.q = q.value; const pos = q.selectionStart; view(); const n = root.querySelector('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  const fa = v.querySelector('#fa'); if (fa) fa.onchange = () => { S.f.artist = fa.value; view(); };
+  v.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { S.f.stage = b.dataset.stage; view(); });
+  v.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { S.f.pay = b.dataset.pay; view(); });
+  v.querySelectorAll('[data-past]').forEach(b => b.onclick = () => { S.f.past = b.dataset.past === '1'; view(); });
+  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => edit(b.dataset.new));
+  v.querySelectorAll('[data-edit]').forEach(r => { const go = () => edit(r.dataset.edit, r.dataset.id); r.onclick = e => { if (!e.target.closest('select,button,a')) go(); }; r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) go(); }; });
+  v.querySelectorAll('[data-stagefor]').forEach(s => s.onchange = () => save('projects', s.dataset.stagefor, { stage: s.value }, 'Стадію змінено'));
+  v.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => save('payments', b.dataset.paid, { paid_at: today() }, 'Позначено як оплачено'));
+  v.querySelectorAll('[data-role]').forEach(s => s.onchange = () => save('profiles', s.dataset.role, { role: s.value }, 'Роль змінено'));
+  v.querySelectorAll('[data-art]').forEach(s => s.onchange = () => save('profiles', s.dataset.art, { artist_id: s.value || null }, 'Доступ оновлено'));
+  const rs = v.querySelector('#resync'); if (rs) rs.onclick = async () => { rs.disabled = true; rs.textContent = 'Синхронізую…'; try { const r = await api.cal({ action: 'resync' }); if (r?.error) throw new Error(r.error); toast(`Готово: ${r?.synced ?? 0} записів у календарі`); } catch (e) { toast('Не вдалося: ' + (e.message || e), true); } rs.disabled = false; rs.textContent = 'Синхронізувати все з календарем'; };
+}
+
+async function save(table, id, patch, msg) {
+  try {
+    const row = id ? await api.update(table, id, patch) : await api.insert(table, patch);
+    const arr = S[table], i = arr.findIndex(x => x.id === row.id);
+    if (i >= 0) arr[i] = row; else arr.push(row);
+    if (table === 'profiles' && row.id === S.user.id) S.profile = row;
+    view(); toast(msg);
+    if (['projects', 'payments', 'sessions'].includes(table)) cal({ table, id: row.id });
+    return row;
+  } catch (e) { toast('Не збережено: ' + (e.message || e), true); view(); throw e; }
+}
+
+async function del(table, id) {
+  const r = S[table].find(x => x.id === id); if (!r) return;
+  const evs = [r.gcal_event_id];
+  if (table === 'projects') S.payments.filter(x => x.project_id === id).forEach(x => evs.push(x.gcal_event_id));
+  if (table === 'artists') S.projects.filter(p => p.artist_id === id).forEach(p => { evs.push(p.gcal_event_id); S.payments.filter(x => x.project_id === p.id).forEach(x => evs.push(x.gcal_event_id)); }), S.sessions.filter(s => s.artist_id === id).forEach(s => evs.push(s.gcal_event_id));
+  try {
+    await api.remove(table, id);
+    await loadAll(); view(); toast('Видалено');
+    if (evs.some(Boolean)) cal({ action: 'delete', eventIds: evs.filter(Boolean) });
+  } catch (e) { toast('Не видалено: ' + (e.message || e), true); }
+}
+
+/* ── форми ── */
+function edit(kind, id) {
+  const table = { project: 'projects', payment: 'payments', session: 'sessions', artist: 'artists' }[kind];
+  const r = id ? S[table].find(x => x.id === id) : null;
+  const projOpts = S.projects.slice().sort((a, b) => projLabel(a).localeCompare(projLabel(b))).map(p => [p.id, projLabel(p)]);
+  const artOpts = S.artists.map(a => [a.id, a.name]);
+  if ((kind === 'project' || kind === 'session') && !artOpts.length) { toast('Спершу додайте артиста', true); S.view = 'artists'; history.replaceState(null, '', '#artists'); shell(); return; }
+  if (kind === 'payment' && !projOpts.length) { toast('Спершу додайте проєкт', true); return; }
+  let F, title;
+  if (kind === 'project') { title = r ? 'Проєкт' : 'Новий проєкт'; F = [['artist_id', 'Артист', 'select', artOpts, 1], ['title', 'Назва', 'text', 0, 1], ['service', 'Що робимо', 'text'], ['stage', 'Стадія', 'select', STAGES.map(s => [s, s]), 1], ['deadline', 'Дедлайн', 'date'], ['price', 'Вартість, ₴', 'number', 0, 1], ['responsible', 'Хто веде', 'text'], ['notes', 'Нотатки', 'textarea']]; }
+  if (kind === 'artist') { title = r ? 'Артист' : 'Новий артист'; F = [['name', 'Ім\'я / назва', 'text', 0, 1], ['contact', 'Контактна особа', 'text'], ['phone', 'Телефон', 'tel'], ['social', 'Telegram / Instagram', 'text'], ['email', 'Пошта', 'email'], ['notes', 'Нотатки', 'textarea']]; }
+  if (kind === 'payment') { title = r ? 'Оплата' : 'Нова оплата'; F = [['project_id', 'Проєкт', 'select', projOpts, 1], ['amount', 'Сума, ₴', 'number', 0, 1], ['state', 'Статус', 'select', [['paid', 'Вже оплачено'], ['due', 'Очікується (запланувати)']], 1], ['paid_at', 'Дата оплати', 'date'], ['due_date', 'Оплатити до', 'date'], ['method', 'Спосіб', 'select', [['', '—'], ...METHODS.map(m => [m, m])]], ['note', 'Коментар', 'text']]; }
+  if (kind === 'session') { title = r ? 'Сесія' : 'Нова сесія'; F = [['artist_id', 'Артист', 'select', artOpts, 1], ['project_id', 'Проєкт', 'select', [['', '— без проєкту —'], ...projOpts]], ['date', 'Дата', 'date', 0, 1], ['t1', 'Початок', 'time', 0, 1], ['t2', 'Кінець', 'time', 0, 1], ['kind', 'Що робимо', 'select', KINDS.map(k => [k, k]), 1], ['engineer', 'Звукорежисер', 'text'], ['status', 'Статус', 'select', SSTATUS.map(k => [k, k]), 1], ['note', 'Нотатки', 'textarea']]; }
+  const val = { ...(r || {}) };
+  if (!r) { if (kind === 'project') { val.stage = 'Домовленість'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } if (kind === 'payment') { val.state = 'paid'; val.paid_at = today(); val.project_id = projOpts[0]?.[0]; } if (kind === 'session') { val.date = today(); val.t1 = '12:00'; val.t2 = '14:00'; val.kind = 'Запис'; val.status = 'Заплановано'; val.artist_id = S.f.artist || artOpts[0]?.[0]; } }
+  if (kind === 'payment' && r) val.state = r.paid_at ? 'paid' : 'due';
+  if (kind === 'session' && r) { val.date = dayOf(r.starts_at); val.t1 = fTime(r.starts_at); val.t2 = fTime(r.ends_at); }
+  const extra = kind === 'project' && r ? projectPays(r) : '';
+  const wrap = document.createElement('div'); wrap.className = 'cab-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', title);
+  wrap.innerHTML = `<form class="cab-sheet" novalidate><div class="ph"><h2>${esc(title)}</h2><button type="button" class="cab-x" aria-label="Закрити">×</button></div>
+   <div class="fgridc">${F.map(([k, l, type, opts, req]) => `<label class="cab-f ${type === 'textarea' ? 'full' : ''}" data-k="${k}">${esc(l)}${req ? ' *' : ''}${type === 'select' ? `<select name="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(val[k] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : type === 'textarea' ? `<textarea name="${k}" rows="3">${esc(val[k])}</textarea>` : `<input name="${k}" type="${type}" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : ''} value="${esc(val[k] ?? '')}">`}</label>`).join('')}</div>
+   ${extra}<p class="cab-msg" role="alert"></p>
+   <div class="mact">${r ? '<button type="button" class="cab-del">Видалити</button>' : ''}<button type="button" class="cab-ghost" data-close>Скасувати</button><button class="btn sm" type="submit">Зберегти</button></div></form>`;
+  document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
+  const fm = wrap.querySelector('form'), msg = wrap.querySelector('.cab-msg'), prev = document.activeElement;
+  const close = () => { wrap.remove(); document.body.style.overflow = ''; prev?.focus?.(); };
+  wrap.querySelector('.cab-x').onclick = close; wrap.querySelector('[data-close]').onclick = close;
+  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
+  wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const sync = () => { if (kind !== 'payment') return; const paid = fm.state.value === 'paid'; wrap.querySelector('[data-k=paid_at]').hidden = !paid; wrap.querySelector('[data-k=due_date]').hidden = paid; };
+  if (fm.state) { fm.state.onchange = sync; sync(); }
+  wrap.querySelectorAll('[data-addpay]').forEach(b => b.onclick = () => { close(); edit('payment'); setTimeout(() => { const s = document.querySelector('.cab-modal select[name=project_id]'); if (s) s.value = r.id; const st = document.querySelector('.cab-modal select[name=state]'); if (st && b.dataset.addpay === 'due') { st.value = 'due'; st.onchange(); } }, 0); });
+  const d = wrap.querySelector('.cab-del');
+  if (d) d.onclick = async () => { const what = { project: 'проєкт разом з його оплатами', payment: 'цю оплату', session: 'цю сесію', artist: 'артиста разом з усіма його проєктами, оплатами й сесіями' }[kind]; if (!confirm(`Видалити ${what}? Це не можна скасувати.`)) return; close(); await del(table, r.id); };
+  fm.onsubmit = async e => {
+    e.preventDefault(); msg.textContent = '';
+    const v = Object.fromEntries(new FormData(fm));
+    const miss = F.filter(f => f[4] && !String(v[f[0]] ?? '').trim()).map(f => f[1]);
+    if (miss.length) { msg.textContent = 'Заповніть: ' + miss.join(', '); return; }
+    let row = {};
+    if (kind === 'project') row = { artist_id: v.artist_id, title: v.title.trim(), service: v.service.trim() || null, stage: v.stage, deadline: v.deadline || null, price: +v.price || 0, responsible: v.responsible.trim() || null, notes: v.notes.trim() || null };
+    if (kind === 'artist') row = { name: v.name.trim(), contact: v.contact.trim() || null, phone: v.phone.trim() || null, social: v.social.trim() || null, email: v.email.trim() || null, notes: v.notes.trim() || null };
+    if (kind === 'payment') { if (!(+v.amount > 0)) { msg.textContent = 'Сума має бути більшою за нуль.'; return; } if (v.state === 'paid' && !v.paid_at) { msg.textContent = 'Вкажіть дату оплати.'; return; } if (v.state === 'due' && !v.due_date) { msg.textContent = 'Вкажіть, до якої дати оплатити.'; return; } row = { project_id: v.project_id, amount: +v.amount, paid_at: v.state === 'paid' ? v.paid_at : null, due_date: v.state === 'due' ? v.due_date : (r?.due_date || null), method: v.method || null, note: v.note.trim() || null }; }
+    if (kind === 'session') { const a = new Date(`${v.date}T${v.t1}`), b = new Date(`${v.date}T${v.t2}`); if (!(b > a)) { msg.textContent = 'Кінець має бути пізніше за початок.'; return; } row = { artist_id: v.artist_id, project_id: v.project_id || null, starts_at: a.toISOString(), ends_at: b.toISOString(), kind: v.kind, engineer: v.engineer.trim() || null, status: v.status, note: v.note.trim() || null }; }
+    const btn = fm.querySelector('[type=submit]'); btn.disabled = true;
+    try { await save(table, r?.id, row, 'Збережено'); close(); } catch (x) { msg.textContent = 'Не збережено: ' + (x.message || x); btn.disabled = false; }
+  };
+  (wrap.querySelector('input:not([type=hidden]),select') || wrap).focus();
+}
+function projectPays(p) {
+  const ps = S.payments.filter(x => x.project_id === p.id).sort((a, b) => (a.paid_at || a.due_date || '').localeCompare(b.paid_at || b.due_date || ''));
+  return `<div class="ppay"><div class="ph"><h3>Оплати · ${money(paidOf(p.id))} з ${money(p.price)}</h3></div>
+   ${ps.length ? `<ul class="plist">${ps.map(x => `<li><span>${fDate(x.paid_at || x.due_date)}</span><b>${money(x.amount)}</b>${x.paid_at ? pill('Оплачено', 'green') : pill('Очікується', 'yellow')}</li>`).join('')}</ul>` : '<p class="cab-mute">Оплат ще немає.</p>'}
+   <div class="btns2"><button type="button" class="cab-ghost sm" data-addpay="paid">+ Отримали оплату</button><button type="button" class="cab-ghost sm" data-addpay="due">+ Запланувати оплату</button></div></div>`;
+}
+
+let tt; function toast(t, bad) { const el = root.querySelector('#toast'); if (!el) return; el.textContent = t; el.className = 'cab-toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => el.className = 'cab-toast', bad ? 6000 : 2600); }
+
+/* ── старт ── */
+async function boot() {
+  root.innerHTML = '<p class="cab-empty">Завантажую…</p>';
+  S.user = await api.user();
+  if (!S.user) return authScreen('in');
+  try { await loadAll(); } catch (e) { root.innerHTML = `<div class="cab-auth"><div class="cab-box"><h1 class="cab-h">Не вдалося завантажити дані</h1><p class="cab-mute">${esc(e.message || e)}</p><button class="btn" onclick="location.reload()">Спробувати ще раз</button></div></div>`; return; }
+  const h = location.hash.slice(1); if (VIEWS.includes(h)) S.view = h; else if (/access_token|type=/.test(h)) history.replaceState(null, '', location.pathname);
+  shell();
+}
+let recovering = false;
+api.onAuth((ev, user) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; authScreen('newpw'); } else if (ev === 'SIGNED_OUT') { authScreen('in'); } });
+if (/type=recovery/.test(location.hash)) { recovering = true; authScreen('newpw'); }
+setTimeout(() => { if (!recovering) boot(); }, 0);
+})();
