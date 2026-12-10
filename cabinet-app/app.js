@@ -325,7 +325,7 @@ function bankBlock() {
 }
 function payInfo(x) {
   const g = S.settings;
-  return `<div class="payinfo"><button class="btn sm" data-paynow="${x.id}">Оплатити карткою</button>
+  return `<div class="payinfo"><button class="btn sm paynow" data-paynow="${x.id}">Оплатити<small>Apple Pay · Google Pay · картка</small></button>
    ${g.iban ? `<details><summary>або переказом на рахунок</summary><dl>
      <dt>Отримувач</dt><dd>${esc(g.recipient || '—')}</dd>
      ${g.tax_id ? `<dt>ІПН / ЄДРПОУ</dt><dd>${esc(g.tax_id)}</dd>` : ''}
