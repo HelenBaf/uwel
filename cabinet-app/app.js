@@ -11,7 +11,8 @@ const STAGE_HUE = { 'Домовленість': 'gray', 'Демо': 'purple', '�
 const KINDS = ['Запис', 'Зведення', 'Мастеринг', 'Зйомка', 'Зустріч'];
 const SSTATUS = ['Заплановано', 'Проведено', 'Скасовано'];
 const METHODS = ['Картка', 'Готівка', 'Рахунок / ФОП', 'Інше'];
-const ROLES = { admin: 'Адмін', staff: 'Команда', client: 'Артист' };
+const ROLES = { admin: 'Адмін', staff: 'Команда', producer: 'Саунд-продюсер', engineer: 'Мікс / мастер-інженер', videographer: 'Відеограф', client: 'Артист' };
+const TEAM_ROLES = ['admin', 'staff', 'producer', 'engineer', 'videographer'];
 const TAB_ICO = {
   overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -124,7 +125,7 @@ function demoApi() {
 
 /* ── стан ── */
 const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, bankTx: [], settings: {}, noBank: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
-const isStaff = () => !S.asClient && S.profile && (S.profile.role === 'admin' || S.profile.role === 'staff');
+const isStaff = () => !S.asClient && S.profile && TEAM_ROLES.includes(S.profile.role);
 const isAdmin = () => !S.asClient && S.profile?.role === 'admin';
 const artist = id => S.artists.find(a => a.id === id);
 const project = id => S.projects.find(p => p.id === id);
@@ -143,7 +144,7 @@ async function loadAll() {
   try { const st = await api.list('app_settings'); S.settings = Object.fromEntries(st.map(x => [x.key, x.value])); } catch (e) { S.settings = {}; }
   S.profiles = await api.list('profiles');
   S.profile = S.profiles.find(p => p.id === S.user.id) || null;
-  if (S.profile && S.profile.role !== 'client') { try { S.bankTx = (await api.list('bank_tx')).sort((a, b) => b.time.localeCompare(a.time)); S.noBank = false; } catch (e) { S.bankTx = []; S.noBank = true; } }
+  if (S.profile && TEAM_ROLES.includes(S.profile.role)) { try { S.bankTx = (await api.list('bank_tx')).sort((a, b) => b.time.localeCompare(a.time)); S.noBank = false; } catch (e) { S.bankTx = []; S.noBank = true; } }
 }
 
 /* календар: тихо, помилка лише в рядку стану */
@@ -380,7 +381,7 @@ async function getPayLink(id) {
 
 function teamView() {
   return `<section class="panel"><div class="ph"><h2>Доступи</h2></div>
-   <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Адмін</b> і <b>Команда</b> бачать і змінюють усе. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста. Якщо адміну чи члену команди теж вибрати артиста, у нього з'явиться ще вкладка «Мої проєкти».</p>
+   <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Адмін</b> керує доступами й реквізитами. <b>Команда, Саунд-продюсер, Мікс / мастер-інженер і Відеограф</b> бачать і змінюють проєкти, оплати, сесії й релізи. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста. Якщо адміну чи члену команди теж вибрати артиста, у нього з'явиться ще вкладка «Мої проєкти».</p>
    <div class="tbl"><table class="ct cstack"><thead><tr><th>Людина</th><th>Роль</th><th>Артист</th></tr></thead><tbody>
    ${S.profiles.slice().sort(by('email')).map(p => `<tr><td data-l="Людина"><b>${esc(p.full_name || '—')}</b><small>${esc(p.email)}</small></td>
     <td data-l="Роль"><select data-role="${p.id}" ${p.id === S.user.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
@@ -561,7 +562,8 @@ function edit(kind, id) {
   const extra = kind === 'project' && r ? projectPays(r) : kind === 'release' && r ? releaseStatsEditor(r) : '';
   const wrap = document.createElement('div'); wrap.className = 'cab-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', title);
   wrap.innerHTML = `<form class="cab-sheet" novalidate><div class="ph"><h2>${esc(title)}</h2><button type="button" class="cab-x" aria-label="Закрити">×</button></div>
-   <div class="fgridc">${F.map(([k, l, type, opts, req]) => `<label class="cab-f ${type === 'textarea' ? 'full' : ''}" data-k="${k}">${esc(l)}${req ? ' *' : ''}${type === 'select' ? `<select name="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(val[k] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : type === 'textarea' ? `<textarea name="${k}" rows="3">${esc(val[k])}</textarea>` : `<input name="${k}" type="${type}" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : ''} value="${esc(val[k] ?? '')}">`}</label>`).join('')}</div>
+   <div class="fgridc">${F.map(([k, l, type, opts, req]) => `<label class="cab-f ${type === 'textarea' ? 'full' : ''}" data-k="${k}">${esc(l)}${req ? ' *' : ''}${type === 'select' ? `<select name="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(val[k] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : type === 'textarea' ? `<textarea name="${k}" rows="3">${esc(val[k])}</textarea>` : `<input name="${k}" type="${type}" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : ''} ${k === 'responsible' || k === 'engineer' ? 'list="teamlist" autocomplete="off"' : ''} value="${esc(val[k] ?? '')}">`}</label>`).join('')}</div>
+   <datalist id="teamlist">${S.profiles.filter(p => TEAM_ROLES.includes(p.role) && p.full_name).map(p => `<option value="${esc(p.full_name)}">${esc(ROLES[p.role] || '')}</option>`).join('')}</datalist>
    ${extra}<p class="cab-msg" role="alert"></p>
    <div class="mact">${r ? '<button type="button" class="cab-del">Видалити</button>' : ''}<button type="button" class="cab-ghost" data-close>Скасувати</button><button class="btn sm" type="submit">Зберегти</button></div></form>`;
   document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
