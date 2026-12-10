@@ -23,6 +23,10 @@
 .cab-f textarea{padding:12px 14px;resize:vertical}
 .cab-f input:focus,.cab-f select:focus,.cab-f textarea:focus,.srch input:focus,.srch select:focus{border-color:var(--red2);outline:none}
 .cab-f[hidden]{display:none}
+.pwrap{position:relative;display:block}.pwrap input{padding-right:52px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center;border-radius:10px}
+.eye:hover{color:#fff}.eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.eye .slash{display:none}.eye[aria-pressed=true] .slash{display:inline}
 .cab input[type=date],.cab-modal input[type=date],.cab-modal input[type=time]{color-scheme:dark}
 .cab-msg{min-height:1.4em;margin:0;color:#ff6b73;font-weight:700;font-size:14px}.cab-msg.ok{color:#5fd38d}
 .cab-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}

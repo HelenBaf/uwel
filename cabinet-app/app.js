@@ -125,7 +125,7 @@ function authScreen(mode = 'in', msg = '') {
    <span class="eyebrow">UWELL · Кабінет</span><h1 class="cab-h">${t[0]}</h1>
    ${mode === 'up' ? '<label class="cab-f">Ім\'я або назва артиста<input name="name" autocomplete="name" required></label>' : ''}
    ${mode !== 'newpw' ? '<label class="cab-f">Пошта<input name="email" type="email" autocomplete="email" required></label>' : ''}
-   ${mode === 'in' || mode === 'up' || mode === 'newpw' ? `<label class="cab-f">Пароль<input name="pw" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required></label>` : ''}
+   ${mode === 'in' || mode === 'up' || mode === 'newpw' ? `<label class="cab-f">Пароль<span class="pwrap"><input name="pw" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required><button type="button" class="eye" aria-label="Показати пароль" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></label>${mode !== 'in' ? '<small class="cab-mute cab-small">Щонайменше 6 символів</small>' : ''}` : ''}
    <p class="cab-msg" id="am" role="alert">${esc(msg)}</p>
    <button class="btn" type="submit">${t[1]}</button>
    <div class="cab-links">${mode === 'in' ? '<a href="#" data-m="up">Створити акаунт</a><a href="#" data-m="forgot">Забули пароль?</a>' : mode === 'newpw' ? '' : '<a href="#" data-m="in">Я вже маю акаунт</a>'}</div>
@@ -133,6 +133,7 @@ function authScreen(mode = 'in', msg = '') {
   </form></div>`;
   root.querySelectorAll('[data-m]').forEach(a => a.onclick = e => { e.preventDefault(); authScreen(a.dataset.m); });
   const f = root.querySelector('#af'), m = root.querySelector('#am');
+  root.querySelectorAll('.eye').forEach(b => b.onclick = () => { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Сховати пароль' : 'Показати пароль'); i.focus(); });
   f.onsubmit = async e => {
     e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const b = f.querySelector('button'); b.disabled = true; m.className = 'cab-msg';
     try {
