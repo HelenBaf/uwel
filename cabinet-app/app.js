@@ -12,6 +12,16 @@ const KINDS = ['Запис', 'Зведення', 'Мастеринг', 'Зйом
 const SSTATUS = ['Заплановано', 'Проведено', 'Скасовано'];
 const METHODS = ['Картка', 'Готівка', 'Рахунок / ФОП', 'Інше'];
 const ROLES = { admin: 'Адмін', staff: 'Команда', client: 'Артист' };
+const TAB_ICO = {
+  overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  payments: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  sessions: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+  releases: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  artists: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/>',
+  team: '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  my: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+};
 const RKINDS = ['Сингл', 'EP', 'Альбом', 'Кліп'];
 const RSTATUS = ['В роботі', 'Заплановано', 'Вийшов'];
 const RS_HUE = { 'В роботі': 'yellow', 'Заплановано': 'blue', 'Вийшов': 'green' };
@@ -171,7 +181,7 @@ function shell() {
   root.innerHTML = `${api.demo ? `<div class="cab-demo"><p><b>Демо-режим:</b> вигадані дані, нічого не зберігається.</p><span><button data-as="staff" aria-pressed="${!S.asClient}">Як команда</button><button data-as="client" aria-pressed="${S.asClient}">Як артист</button></span></div>` : ''}
   <div class="cab-top"><div><span class="eyebrow">Кабінет</span><h1 class="cab-h">${isStaff() ? 'Студія UWELL' : 'Привіт, ' + esc(who.split(' ')[0])}</h1></div>
    <div class="cab-me"><span>${esc(who)}<small>${esc(S.asClient ? 'Артист' : ROLES[S.profile?.role] || '')}</small></span><button class="cab-ghost" id="out">Вийти</button></div></div>
-  ${tabs.length > 1 ? `<nav class="cab-tabs" aria-label="Розділи кабінету">${tabs.map(([k, l]) => `<a href="#${k}" ${k === S.view ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : ''}
+  ${tabs.length > 1 ? `<nav class="cab-tabs" aria-label="Розділи кабінету">${tabs.map(([k, l]) => `<a href="#${k}" ${k === S.view ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICO[k] || ''}</svg><span>${l}</span></a>`).join('')}</nav>` : ''}
   <div id="cv"></div><div class="cab-toast" id="toast" role="status"></div>`;
   root.querySelector('#out').onclick = () => api.signOut().then(() => authScreen('in'));
   root.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { S.asClient = b.dataset.as === 'client'; if (S.asClient) S.view = 'my'; else S.view = 'overview'; history.replaceState(null, '', '#' + S.view); shell(); });
@@ -231,7 +241,7 @@ function projectsView() {
   rows.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
   return `<div class="toolbar">${search()}${artistFilter()}<button class="btn sm" data-new="project">+ Проєкт</button></div>
   <div class="cchips">${[['active', 'Активні'], ['all', 'Усі'], ...STAGES.map(s => [s, s])].map(([k, l]) => `<button data-stage="${esc(k)}" aria-pressed="${f.stage === k}">${esc(l)} <small>${k === 'all' ? S.projects.length : k === 'active' ? S.projects.filter(p => !['Готово', 'На паузі'].includes(p.stage)).length : S.projects.filter(p => p.stage === k).length}</small></button>`).join('')}</div>
-  ${rows.length ? `<div class="tbl"><table class="ct cstack"><thead><tr><th>Проєкт</th><th>Стадія</th><th>Дедлайн</th><th>Оплата</th><th class="r">Залишок</th></tr></thead><tbody>
+  ${rows.length ? `<div class="tbl"><table class="ct cstack pcards"><thead><tr><th>Проєкт</th><th>Стадія</th><th>Дедлайн</th><th>Оплата</th><th class="r">Залишок</th></tr></thead><tbody>
   ${rows.map(p => { const paid = paidOf(p.id), pr = +p.price, pc = pr ? Math.min(100, paid / pr * 100) : 0, late = p.deadline && p.deadline < t && p.stage !== 'Готово';
     return `<tr data-edit="project" data-id="${p.id}" tabindex="0"><td data-l="Проєкт"><b>${esc(p.title)}</b><small>${esc(aName(p.artist_id))}${p.service ? ' · ' + esc(p.service) : ''}</small></td>
     <td data-l="Стадія"><select class="stsel pl-${STAGE_HUE[p.stage]}" data-stagefor="${p.id}" aria-label="Стадія">${STAGES.map(s => `<option ${s === p.stage ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
@@ -252,13 +262,13 @@ function paymentsView() {
   const list = f.pay === 'due' ? due : paid;
   return `<div class="toolbar">${search()}${artistFilter()}<button class="btn sm" data-new="payment">+ Оплата</button></div>
   <div class="cchips"><button data-pay="due" aria-pressed="${f.pay === 'due'}">Очікуються <small>${due.length} · ${money(due.reduce((s, x) => s + +x.amount, 0))}</small></button><button data-pay="paid" aria-pressed="${f.pay === 'paid'}">Оплачені <small>${paid.length} · ${money(paid.reduce((s, x) => s + +x.amount, 0))}</small></button></div>
-  ${list.length ? `<div class="tbl"><table class="ct cstack"><thead><tr><th>${f.pay === 'due' ? 'Термін' : 'Дата'}</th><th>Проєкт</th><th class="r">Сума</th><th>Статус</th><th></th></tr></thead><tbody>
+  ${list.length ? `<div class="tbl"><table class="ct cstack pcards"><thead><tr><th>${f.pay === 'due' ? 'Термін' : 'Дата'}</th><th>Проєкт</th><th class="r">Сума</th><th>Статус</th><th></th></tr></thead><tbody>
   ${list.map(x => { const p = project(x.project_id), late = !x.paid_at && x.due_date && x.due_date < t;
     return `<tr data-edit="payment" data-id="${x.id}" tabindex="0"><td data-l="${f.pay === 'due' ? 'Термін' : 'Дата'}" class="${late ? 'bad' : ''}">${fDate(x.paid_at || x.due_date)}<small>${x.paid_at ? esc(x.method || '') : x.due_date ? rel(x.due_date) : 'без дати'}</small></td>
     <td data-l="Проєкт"><b>${esc(p?.title || '—')}</b><small>${esc(aName(p?.artist_id))}${x.note ? ' · ' + esc(x.note) : ''}</small></td>
     <td data-l="Сума" class="r"><b>${money(x.amount)}</b></td>
     <td data-l="Статус">${x.paid_at ? pill('Оплачено', 'green') : late ? pill('Прострочено', 'red') : pill('Очікується', 'yellow')}</td>
-    <td data-l="">${x.paid_at ? '' : `<button class="cab-ghost sm" data-paid="${x.id}">Оплачено ✓</button>`}</td></tr>`; }).join('')}
+    <td data-l="">${x.paid_at ? '' : `<button class="cab-ghost sm" data-paid="${x.id}">✓ Отримали</button>`}</td></tr>`; }).join('')}
   </tbody></table></div>` : empty(f.pay === 'due' ? 'Очікуваних оплат немає.' : 'Оплат ще не було.')}`;
 }
 
