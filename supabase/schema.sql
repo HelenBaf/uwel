@@ -135,6 +135,12 @@ create policy sessions_staff on public.sessions for all using (public.is_staff()
 drop policy if exists sessions_client on public.sessions;
 create policy sessions_client on public.sessions for select using (artist_id = public.my_artist());
 
+-- ── Доступ через API (потрібно, якщо в проєкті вимкнено «Grant API access to new tables automatically») ──
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.artists, public.projects, public.payments, public.sessions to authenticated;
+grant select, update, delete on public.profiles to authenticated;
+grant execute on function public.is_staff(), public.is_admin(), public.my_artist() to authenticated;
+
 -- ── Перший адміністратор ────────────────────────────────
 -- Після того як ви зареєструєтесь на сайті, виконайте (підставте свою пошту):
 -- update public.profiles set role = 'admin' where email = 'ваша@пошта.com';
