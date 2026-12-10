@@ -203,3 +203,18 @@
  .ct.pcards .cprog{width:100%}
  .agenda a{grid-template-columns:30px 92px minmax(0,1fr)}.agenda .ad{font-size:13px}.agenda .ad small{font-size:12px}
 }
+
+/* оплати monobank */
+.pbtns{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.topay{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.topay1{border:1px solid rgba(255,197,107,.35);background:rgba(255,197,107,.06);border-radius:16px;padding:12px 14px}
+.topay1 .arow{margin:0 0 10px}
+.payinfo .btn{width:100%}
+.payinfo details{margin-top:10px}.payinfo summary{cursor:pointer;color:var(--mute);font-weight:700;font-size:14px;min-height:32px}
+.payinfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:8px 0 0;font-size:14px}
+.payinfo dt{color:var(--mute)}.payinfo dd{margin:0;overflow-wrap:anywhere}.payinfo dd small{display:block;margin-top:2px}
+.payinfo code{font:700 14px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.06);padding:2px 6px;border-radius:6px}
+.bankp{margin-top:12px}.bankp .plist li{grid-template-columns:minmax(0,1fr) auto}
+.bankp .plist li>small{grid-column:1/-1;margin-top:-6px}
+.bankp .srch{max-width:260px;flex:none}.bankp select{min-height:38px;font-size:14px}
+@media(max-width:600px){.bankp .plist li{grid-template-columns:minmax(0,1fr)}.bankp .srch{max-width:none}.pbtns{justify-content:flex-end;width:100%}}

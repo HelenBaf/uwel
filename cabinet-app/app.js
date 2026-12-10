@@ -71,6 +71,13 @@ function supaApi() {
     update: (t, id, patch) => sb.from(t).update(patch).eq('id', id).select().single().then(ok),
     remove: (t, id) => sb.from(t).delete().eq('id', id).then(ok),
     cal: body => sb.functions.invoke('calendar-sync', { body }).then(({ data, error }) => { if (error) throw error; return data; }),
+    upsert: (t, row) => sb.from(t).upsert(row).select().single().then(ok),
+    async fn(name, body) {
+      const { data, error } = await sb.functions.invoke(name, { body });
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch (e) {} if (/Failed to send|not found|404/i.test(m)) m = 'функцію ще не розгорнуто в Supabase'; throw new Error(m); }
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
   };
 }
 
@@ -93,7 +100,12 @@ function demoApi() {
   const T = [];
   [[1, [[2, 'Spotify', 4200, 1900], [2, 'YouTube', 2600, null], [1, 'Spotify', 6100, 2500], [1, 'Apple Music', 900, 400], [1, 'YouTube', 3100, null], [0, 'Spotify', 5300, 2200], [0, 'Apple Music', 750, 330], [0, 'YouTube', 2800, null]]], [3, [[1, 'Spotify', 1800, 800], [0, 'Spotify', 2400, 1100], [0, 'TikTok', 5200, null]]]]
     .forEach(([ri, rows]) => rows.forEach(([k, platform, streams, listeners]) => T.push({ id: uid(), release_id: L[ri].id, period: mo(k), platform, streams, listeners })));
-  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T };
+  Y.forEach(y => { y.pay_code = 'UW-' + y.id.slice(0, 6).toUpperCase(); });
+  const B = [[0, 9000, 'Олена К.', 'Оплата за трек', Y[0].pay_code], [-2, 15000, 'Максим Д.', 'Запис EP', ''], [-5, 4500, 'Ірина С.', 'Аранжування ' + Y[7].pay_code, '']]
+    .map(([d, amount, counter_name, comment, code], k) => ({ id: 'tx' + k, account: 'demo', time: addDays(t, d) + 'T12:00:00', amount, counter_name, description: 'Від: ' + counter_name, comment: (comment + ' ' + code).trim(), payment_id: null }));
+  B[0].payment_id = Y[0].id;
+  const G = [{ key: 'iban', value: 'UA00 3220 0100 0002 6000 0000 0000' }, { key: 'recipient', value: 'ФОП Демо Дем Демович' }, { key: 'tax_id', value: '0000000000' }];
+  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T, bank_tx: B, app_settings: G };
   const wait = v => new Promise(r => setTimeout(() => r(v), 60));
   return {
     demo: true,
@@ -105,11 +117,13 @@ function demoApi() {
     update: (t, id, patch) => { const r = db[t].find(x => x.id === id); Object.assign(r, patch); return wait({ ...r }); },
     remove: (t, id) => { db[t] = db[t].filter(x => x.id !== id); if (t === 'projects') { db.payments = db.payments.filter(x => x.project_id !== id); } if (t === 'releases') { db.release_stats = db.release_stats.filter(x => x.release_id !== id); } if (t === 'artists') { db.releases = db.releases.filter(r => r.artist_id !== id); const ps = db.projects.filter(p => p.artist_id === id).map(p => p.id); db.projects = db.projects.filter(p => p.artist_id !== id); db.payments = db.payments.filter(x => !ps.includes(x.project_id)); db.sessions = db.sessions.filter(x => x.artist_id !== id); } return wait(); },
     cal: () => wait({ ok: true, demo: true }),
+    upsert: (t, row) => { const k = t === 'app_settings' ? 'key' : 'id'; const r = db[t].find(x => x[k] === row[k]); if (r) Object.assign(r, row); else db[t].push({ ...row }); return wait({ ...row }); },
+    fn: (name, body) => wait(name === 'mono-pay' ? { url: 'demo' } : { ok: true, accounts: 1, imported: 3, matched: 1 }),
   };
 }
 
 /* ── стан ── */
-const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
+const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, bankTx: [], settings: {}, noBank: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
 const isStaff = () => !S.asClient && S.profile && (S.profile.role === 'admin' || S.profile.role === 'staff');
 const isAdmin = () => !S.asClient && S.profile?.role === 'admin';
 const artist = id => S.artists.find(a => a.id === id);
@@ -126,8 +140,10 @@ async function loadAll() {
   Object.assign(S, { artists: artists.sort(by('name')), projects, payments, sessions });
   try { const [rl, rs] = await Promise.all([api.list('releases'), api.list('release_stats')]); S.releases = rl; S.release_stats = rs; S.noReleases = false; }
   catch (e) { S.releases = []; S.release_stats = []; S.noReleases = true; }
+  try { const st = await api.list('app_settings'); S.settings = Object.fromEntries(st.map(x => [x.key, x.value])); } catch (e) { S.settings = {}; }
   S.profiles = await api.list('profiles');
   S.profile = S.profiles.find(p => p.id === S.user.id) || null;
+  if (S.profile && S.profile.role !== 'client') { try { S.bankTx = (await api.list('bank_tx')).sort((a, b) => b.time.localeCompare(a.time)); S.noBank = false; } catch (e) { S.bankTx = []; S.noBank = true; } }
 }
 
 /* календар: тихо, помилка лише в рядку стану */
@@ -268,8 +284,8 @@ function paymentsView() {
     <td data-l="Проєкт"><b>${esc(p?.title || '—')}</b><small>${esc(aName(p?.artist_id))}${x.note ? ' · ' + esc(x.note) : ''}</small></td>
     <td data-l="Сума" class="r"><b>${money(x.amount)}</b></td>
     <td data-l="Статус">${x.paid_at ? pill('Оплачено', 'green') : late ? pill('Прострочено', 'red') : pill('Очікується', 'yellow')}</td>
-    <td data-l="">${x.paid_at ? '' : `<button class="cab-ghost sm" data-paid="${x.id}">✓ Отримали</button>`}</td></tr>`; }).join('')}
-  </tbody></table></div>` : empty(f.pay === 'due' ? 'Очікуваних оплат немає.' : 'Оплат ще не було.')}`;
+    <td data-l="">${x.paid_at ? '' : `<span class="pbtns"><button class="cab-ghost sm" data-paylink="${x.id}" title="Створити посилання на оплату карткою і скопіювати">Посилання</button><button class="cab-ghost sm" data-paid="${x.id}">✓ Отримали</button></span>`}</td></tr>`; }).join('')}
+  </tbody></table></div>` : empty(f.pay === 'due' ? 'Очікуваних оплат немає.' : 'Оплат ще не було.')}${bankBlock()}`;
 }
 
 /* ── сесії ── */
@@ -298,6 +314,31 @@ function artistsView() {
 }
 
 /* ── команда (адмін) ── */
+/* ── банк і оплата ── */
+function bankBlock() {
+  if (S.noBank) return `<section class="panel"><div class="ph"><h2>Надходження на рахунок</h2></div><p class="cab-mute">Щоб бачити перекази з monobank, виконайте в Supabase файл <b>supabase/payments_mono.sql</b>.</p></section>`;
+  const tx = S.bankTx.slice(0, 30), unpaid = S.payments.filter(x => !x.paid_at);
+  const opts = t => unpaid.slice().sort((a, b) => (Math.abs(+a.amount - +t.amount) - Math.abs(+b.amount - +t.amount))).map(x => `<option value="${x.id}">${esc(money(x.amount) + ' · ' + projLabel(project(x.project_id)))}</option>`).join('');
+  return `<section class="panel bankp"><div class="ph"><h2>Надходження на рахунок</h2><span class="cab-mute cab-small">${S.settings.mono_accounts ? 'monobank підключено' : 'виписку ще не підключено (вкладка «Команда»)'}</span></div>
+   ${tx.length ? `<ul class="plist">${tx.map(t => { const p = S.payments.find(x => x.id === t.payment_id);
+     return `<li><span>${fDate(t.time)} · <b>${money(t.amount)}</b><small>${esc([t.counter_name, t.comment].filter(Boolean).join(' · ') || t.description || '')}</small></span>${p ? pill('Зараховано', 'green') + `<small class="cab-mute">${esc(projLabel(project(p.project_id)))}</small>` : `<label class="srch"><span class="vh">Зарахувати до оплати</span><select data-tx="${esc(t.id)}"><option value="">Зарахувати до…</option>${opts(t)}</select></label>`}</li>`; }).join('')}</ul>` : empty('Надходжень ще немає.')}</section>`;
+}
+function payInfo(x) {
+  const g = S.settings;
+  return `<div class="payinfo"><button class="btn sm" data-paynow="${x.id}">Оплатити карткою</button>
+   ${g.iban ? `<details><summary>або переказом на рахунок</summary><dl>
+     <dt>Отримувач</dt><dd>${esc(g.recipient || '—')}</dd>
+     ${g.tax_id ? `<dt>ІПН / ЄДРПОУ</dt><dd>${esc(g.tax_id)}</dd>` : ''}
+     <dt>IBAN</dt><dd><code>${esc(g.iban)}</code> <button type="button" class="cab-ghost sm" data-copy="${esc(g.iban.replace(/\s/g, ''))}">Копіювати</button></dd>
+     <dt>Сума</dt><dd>${money(x.amount)}</dd>
+     <dt>Призначення</dt><dd><code>${esc(x.pay_code || '')}</code> ${x.pay_code ? `<button type="button" class="cab-ghost sm" data-copy="${esc(x.pay_code)}">Копіювати</button>` : ''}<small class="cab-mute">Обов'язково вкажіть цей код — тоді оплата зарахується сама.</small></dd></dl></details>` : ''}</div>`;
+}
+async function getPayLink(id) {
+  const r = await api.fn('mono-pay', { action: 'create', payment_id: id, return_hash: 'my' });
+  if (!r?.url) throw new Error('monobank не повернув посилання');
+  return r.url;
+}
+
 function teamView() {
   return `<section class="panel"><div class="ph"><h2>Доступи</h2></div>
    <p class="cab-mute">Людина реєструється на сторінці кабінету сама, потім тут ви даєте їй роль. <b>Адмін</b> і <b>Команда</b> бачать і змінюють усе. <b>Артист</b> бачить лише проєкти, оплати й сесії вибраного артиста. Якщо адміну чи члену команди теж вибрати артиста, у нього з'явиться ще вкладка «Мої проєкти».</p>
@@ -306,6 +347,10 @@ function teamView() {
     <td data-l="Роль"><select data-role="${p.id}" ${p.id === S.user.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
     <td data-l="Артист"><select data-art="${p.id}"><option value="">${p.role === 'client' ? '— не вибрано —' : '— не артист —'}</option>${S.artists.map(a => `<option value="${a.id}" ${a.id === p.artist_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td></tr>`).join('')}
    </tbody></table></div></section>
+  <section class="panel"><div class="ph"><h2>Оплати monobank</h2>${S.settings.mono_accounts ? pill('Виписку підключено', 'green') : ''}</div>
+   <p class="cab-mute">Реквізити бачать артисти біля кнопки «Оплатити», щоб за бажанням заплатити переказом. Оплата карткою і автоматичні надходження запрацюють після кроків з інструкції <b>supabase/README.md</b>.</p>
+   <form class="fgridc" id="setf"><label class="cab-f">Отримувач<input name="recipient" placeholder="ФОП Прізвище Ім'я" value="${esc(S.settings.recipient || '')}"></label><label class="cab-f">ІПН / ЄДРПОУ<input name="tax_id" inputmode="numeric" value="${esc(S.settings.tax_id || '')}"></label><label class="cab-f full">IBAN рахунку ФОП<input name="iban" placeholder="UA…" value="${esc(S.settings.iban || '')}"></label></form>
+   <div class="btns2"><button class="btn sm" id="saveset">Зберегти реквізити</button><button class="cab-ghost" id="bankset">${S.settings.mono_accounts ? 'Оновити виписку monobank' : 'Підключити виписку monobank'}</button></div></section>
   <section class="panel"><div class="ph"><h2>Google Календар</h2></div><p class="cab-mute">Сесії, дедлайни й очікувані оплати самі потрапляють у спільний календар студії при кожному збереженні. Якщо календар підключили пізніше або подію видалили вручну, синхронізуйте все заново.</p>
    <button class="cab-ghost" id="resync">Синхронізувати все з календарем</button></section>`;
 }
@@ -367,7 +412,7 @@ function clientView() {
     return `<article class="panel proj"><div class="ph"><h3>${esc(p.title)}</h3>${pill(p.stage, STAGE_HUE[p.stage])}</div>${p.service ? `<p class="cab-mute">${esc(p.service)}</p>` : ''}
     <ol class="csteps">${FLOW.map((s, k) => `<li class="${i >= 0 && (k < i || p.stage === 'Готово') ? 'is-done' : k === i ? 'is-now' : ''}"><span>${esc(s)}</span></li>`).join('')}</ol>
     <div class="arow"><span>Дедлайн: <b>${p.deadline ? fDate(p.deadline) : '—'}</b></span><span>Оплачено <b>${money(paid)}</b> з ${money(p.price)}</span></div></article>`; }).join('') : empty('Проєктів поки немає.')}
-  <div class="cab-2"><section class="panel"><div class="ph"><h2>Оплати</h2></div>${pays.length ? `<ul class="plist">${[...due, ...pays.filter(x => x.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at))].map(x => `<li><span>${fDate(x.paid_at || x.due_date)}<small>${esc(project(x.project_id)?.title)}</small></span><b>${money(x.amount)}</b>${x.paid_at ? pill('Оплачено', 'green') : x.due_date && x.due_date < t ? pill('Прострочено', 'red') : pill('До оплати', 'yellow')}</li>`).join('')}</ul>` : empty('Оплат ще немає.')}</section>
+  <div class="cab-2"><section class="panel"><div class="ph"><h2>Оплати</h2></div>${due.length ? `<div class="topay">${due.map(x => `<div class="topay1"><div class="arow"><span><b>${money(x.amount)}</b> · ${esc(project(x.project_id)?.title)}</span><span class="${x.due_date && x.due_date < t ? 'bad' : ''}">${x.due_date ? 'до ' + fDate(x.due_date) : ''}</span></div>${payInfo(x)}</div>`).join('')}</div>` : ''}${pays.some(x => x.paid_at) ? `<ul class="plist">${[...pays.filter(x => x.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at))].map(x => `<li><span>${fDate(x.paid_at || x.due_date)}<small>${esc(project(x.project_id)?.title)}</small></span><b>${money(x.amount)}</b>${x.paid_at ? pill('Оплачено', 'green') : x.due_date && x.due_date < t ? pill('Прострочено', 'red') : pill('До оплати', 'yellow')}</li>`).join('')}</ul>` : due.length ? '' : empty('Оплат ще немає.')}</section>
   <section class="panel"><div class="ph"><h2>Сесії на студії</h2></div>${ses.length ? `<ul class="plist">${ses.map(s => `<li><span>${fDate(s.starts_at)}<small>${fTime(s.starts_at)}–${fTime(s.ends_at)}</small></span><b>${esc(s.kind)}</b>${pill(rel(dayOf(s.starts_at)), 'blue')}</li>`).join('')}</ul>` : empty('Найближчих сесій немає.')}<p class="cab-mute cab-small">Студія: Київ, вул. Євгена Чикаленка, 8Б</p></section></div>`;
 }
 function myReleases(aid) {
@@ -378,7 +423,18 @@ function myReleases(aid) {
   return `<h2 class="cab-h2">Релізи</h2><div class="kpis kgrid2">${kpi('Прослуховувань усього', num(total), `${rs.filter(r => r.status === 'Вийшов').length} релізів вийшло`)}${kpi('Наступний реліз', next ? fDate(next.release_date) : '—', next ? next.title + ' · ' + rel(next.release_date) : 'не заплановано')}</div>
    <div class="rgrid">${rs.map(r => relCard(r, false)).join('')}</div>${statsBlock(rs)}`;
 }
-function bindClient() {}
+function bindClient(v) {
+  v.querySelectorAll('[data-paynow]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const t0 = b.textContent; b.textContent = 'Відкриваю оплату…';
+    try { const url = await getPayLink(b.dataset.paynow); if (url === 'demo') toast('Демо: тут відкрилася б сторінка оплати monobank'); else location.href = url; }
+    catch (e) { toast('Оплата карткою недоступна: ' + (e.message || e), true); }
+    b.disabled = false; b.textContent = t0;
+  });
+  bindCopy(v);
+}
+function bindCopy(v) {
+  v.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопійовано'); } catch (e) { toast('Не вдалося скопіювати', true); } });
+}
 
 /* ── події ── */
 function bind(v) {
@@ -392,6 +448,29 @@ function bind(v) {
   v.querySelectorAll('[data-edit]').forEach(r => { const go = () => edit(r.dataset.edit, r.dataset.id); r.onclick = e => { if (!e.target.closest('select,button,a')) go(); }; r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) go(); }; });
   v.querySelectorAll('[data-stagefor]').forEach(s => s.onchange = () => save('projects', s.dataset.stagefor, { stage: s.value }, 'Стадію змінено'));
   v.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => save('payments', b.dataset.paid, { paid_at: today() }, 'Позначено як оплачено'));
+  v.querySelectorAll('[data-paylink]').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = '…';
+    try { const url = await getPayLink(b.dataset.paylink); if (url === 'demo') { toast('Демо: тут було б посилання monobank'); } else { try { await navigator.clipboard.writeText(url); toast('Посилання на оплату скопійовано — надішліть артисту'); } catch (e) { prompt('Посилання на оплату:', url); } } }
+    catch (e) { toast('Не вдалося: ' + (e.message || e), true); }
+    b.disabled = false; b.textContent = 'Посилання';
+  });
+  v.querySelectorAll('[data-tx]').forEach(sel => sel.onchange = async () => {
+    const pid = sel.value; if (!pid) return; const tx = S.bankTx.find(t => t.id === sel.dataset.tx);
+    try { await api.update('bank_tx', tx.id, { payment_id: pid }); tx.payment_id = pid; await save('payments', pid, { paid_at: dayOf(tx.time), method: 'Переказ (monobank)' }, 'Надходження зараховано'); }
+    catch (e) { toast('Не вдалося: ' + (e.message || e), true); view(); }
+  });
+  const sf = v.querySelector('#saveset'); if (sf) sf.onclick = async () => {
+    const f = v.querySelector('#setf'); sf.disabled = true;
+    try { for (const k of ['recipient', 'tax_id', 'iban']) { const val = f[k].value.trim() || null; await api.upsert('app_settings', { key: k, value: val }); S.settings[k] = val; } toast('Реквізити збережено'); }
+    catch (e) { toast('Не збережено: ' + (e.message || e), true); }
+    sf.disabled = false;
+  };
+  const bs = v.querySelector('#bankset'); if (bs) bs.onclick = async () => {
+    bs.disabled = true; bs.textContent = 'Підключаю…';
+    try { const r = await api.fn('mono-bank', { action: 'setup' }); await loadAll(); view(); toast(`monobank підключено: ${r.imported ?? 0} надходжень за місяць, автоматично зараховано ${r.matched ?? 0}`); }
+    catch (e) { toast('Не вдалося: ' + (e.message || e), true); bs.disabled = false; bs.textContent = 'Підключити виписку monobank'; }
+  };
+  bindCopy(v);
   v.querySelectorAll('[data-role]').forEach(s => s.onchange = () => save('profiles', s.dataset.role, { role: s.value }, 'Роль змінено'));
   v.querySelectorAll('[data-art]').forEach(s => s.onchange = () => save('profiles', s.dataset.art, { artist_id: s.value || null }, 'Доступ оновлено'));
   const rs = v.querySelector('#resync'); if (rs) rs.onclick = async () => { rs.disabled = true; rs.textContent = 'Синхронізую…'; try { const r = await api.cal({ action: 'resync' }); if (r?.error) throw new Error(r.error); toast(`Готово: ${r?.synced ?? 0} записів у календарі`); } catch (e) { toast('Не вдалося: ' + (e.message || e), true); } rs.disabled = false; rs.textContent = 'Синхронізувати все з календарем'; };
@@ -500,7 +579,7 @@ async function boot() {
   S.user = await api.user();
   if (!S.user) return authScreen('in');
   try { await loadAll(); } catch (e) { root.innerHTML = `<div class="cab-auth"><div class="cab-box"><h1 class="cab-h">Не вдалося завантажити дані</h1><p class="cab-mute">${esc(e.message || e)}</p><button class="btn" onclick="location.reload()">Спробувати ще раз</button></div></div>`; return; }
-  const h = location.hash.slice(1); if (VIEWS.includes(h)) S.view = h; else if (/access_token|type=/.test(h)) history.replaceState(null, '', location.pathname);
+  const h = location.hash.slice(1); if (/-paid$/.test(h)) { const vv = h.replace(/-paid$/, ''); if (VIEWS.includes(vv)) S.view = vv; history.replaceState(null, '', '#' + S.view); setTimeout(() => toast('Дякуємо! Оплату прийнято, статус оновиться за хвилину'), 400); setTimeout(async () => { try { await loadAll(); view(); } catch (e) {} }, 5000); } else if (VIEWS.includes(h)) S.view = h; else if (/access_token|type=/.test(h)) history.replaceState(null, '', location.pathname);
   shell();
 }
 let recovering = false;

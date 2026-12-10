@@ -130,7 +130,9 @@ Deno.serve(async (req) => {
     const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
-    const { data: ok } = await asUser.rpc("is_staff");
+    // інші функції студії (оплати monobank) викликають календар службовим ключем
+    const internal = (req.headers.get("Authorization") ?? "") === `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`;
+    const { data: ok } = internal ? { data: true } : await asUser.rpc("is_staff");
     if (!ok) return json({ error: "Лише для команди студії" }, 403);
     const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
