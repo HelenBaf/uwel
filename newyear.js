@@ -1,5 +1,5 @@
 /* UWELL · новорічний режим: гірлянда під меню (блимає в ритм, коли грає музика),
-   салют по кліку, відлік до 2027. Сам вимикається після 14 січня. */
+   відлік до 2027. Сам вимикається після 14 січня. */
 (() => {
   if (window.__uwNY) return; window.__uwNY = 1;
   const now = new Date(), m = now.getMonth(), day = now.getDate();
@@ -11,7 +11,6 @@
 
   const st = document.createElement('style'); st.id = 'uw-ny-style';
   st.textContent = `#uw-gar{position:fixed;left:0;right:0;height:34px;pointer-events:none;z-index:59}
-#uw-fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 #uw-cd{position:fixed;left:16px;bottom:16px;z-index:61;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid rgba(255,75,85,.45);background:rgba(10,10,12,.78);backdrop-filter:blur(10px);color:#fff;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 30px rgba(227,6,19,.25);transition:transform .25s,border-color .25s}
 #uw-cd:hover{transform:translateY(-2px);border-color:#ff4b55}
 #uw-cd i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e30613,#ff6a3d);font-style:normal}
@@ -36,15 +35,13 @@
 
   // ── гірлянда ──
   const gar = document.createElement('canvas'); gar.id = 'uw-gar'; gar.setAttribute('aria-hidden', 'true');
-  const fw = document.createElement('canvas'); fw.id = 'uw-fw'; fw.setAttribute('aria-hidden', 'true');
-  document.documentElement.append(gar, fw, cd);
-  const g = gar.getContext('2d'), f = fw.getContext('2d');
+  document.documentElement.append(gar, cd);
+  const g = gar.getContext('2d');
   const COLS = ['#ff2a36', '#ffffff', '#ffb43d', '#ff2a36', '#ff6a8a'];
   let W = 0, H = 0, dpr = 1, bulbs = [], raf = 0;
   const size = () => {
     dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     gar.width = W * dpr; gar.height = 34 * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fw.width = W * dpr; fw.height = H * dpr; f.setTransform(dpr, 0, 0, dpr, 0, 0);
     const step = W < 600 ? 34 : 44; bulbs = [];
     for (let x = step / 2, i = 0; x < W; x += step, i++) bulbs.push({ x, i, c: COLS[i % COLS.length] });
   };
@@ -52,16 +49,6 @@
   const headerBottom = () => { const t = document.getElementById('top'); return t ? Math.max(0, t.getBoundingClientRect().bottom) : 0; };
   const wireY = x => { const span = W < 600 ? 136 : 176, p = (x % span) / span; return 6 + Math.sin(p * Math.PI) * 9; };
 
-  // ── салют ──
-  let parts = [];
-  const burst = (x, y, big) => {
-    const n = big ? 140 : 85, hue = Math.random() < .5 ? 0 : 1;
-    for (let k = 0; k < n; k++) {
-      const a = Math.random() * 6.283, sp = (big ? 2.5 : 1.6) + Math.random() * (big ? 5 : 3.6);
-      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: .012 + Math.random() * .014,
-        c: [hue ? '#ffffff' : '#ff2a36', '#ffb43d', '#ff4b55', '#ffffff'][k % 4], r: 1.8 + Math.random() * 2.4 });
-    }
-  };
 
   let t0 = 0;
   const frame = (t) => {
@@ -81,35 +68,20 @@
       g.globalAlpha = 1; g.fillStyle = '#2a2a2e'; g.fillRect(b.x - 2, y - 7, 4, 3);
     }
     g.globalAlpha = 1;
-    // салют
-    f.clearRect(0, 0, W, H);
-    if (parts.length) {
-      f.globalCompositeOperation = 'lighter';
-      parts = parts.filter(p => (p.life -= p.dec * dt) > 0);
-      for (const p of parts) {
-        p.vx *= .985; p.vy = p.vy * .985 + .06 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-        f.globalAlpha = p.life; f.fillStyle = p.c; f.beginPath(); f.arc(p.x, p.y, p.r * (0.6 + p.life * .6), 0, 6.283); f.fill();
-      }
-      f.globalAlpha = 1; f.globalCompositeOperation = 'source-over';
-    }
     raf = requestAnimationFrame(frame);
   };
-  const start = () => { if (off || raf) return; gar.style.display = fw.style.display = ''; t0 = 0; raf = requestAnimationFrame(frame); };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; parts = []; g.clearRect(0, 0, W, 34); f.clearRect(0, 0, W, H); };
+  const start = () => { if (off || raf) return; gar.style.display = ''; t0 = 0; raf = requestAnimationFrame(frame); };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, W, 34); };
   const sync = () => {
     cd.setAttribute('aria-pressed', String(!off));
-    cd.setAttribute('aria-label', (off ? 'Увімкнути' : 'Вимкнути') + ' новорічні ефекти'); cd.title = cd.getAttribute('aria-label');
-    gar.style.display = fw.style.display = off ? 'none' : ''; off ? stop() : start();
+    cd.setAttribute('aria-label', (off ? 'Увімкнути' : 'Вимкнути') + ' новорічну гірлянду'); cd.title = cd.getAttribute('aria-label');
+    gar.style.display = off ? 'none' : ''; off ? stop() : start();
   };
   cd.onclick = e => { e.stopPropagation(); off = !off; try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (x) {} sync(); };
-  addEventListener('pointerdown', e => { if (!off && raf && e.isPrimary && !e.target.closest?.('input,textarea,select,video,.cab-modal')) burst(e.clientX, e.clientY, false); }, { passive: true });
   addEventListener('resize', size, { passive: true });
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : (!off && start()));
   size();
-  if (reduce) { off = true; gar.remove(); fw.remove(); cd.onclick = null; cd.style.cursor = 'default'; cd.setAttribute('aria-pressed', 'true'); cd.removeAttribute('title'); cd.setAttribute('aria-label', cd.textContent); return; }
+  if (reduce) { off = true; gar.remove(); cd.onclick = null; cd.style.cursor = 'default'; cd.setAttribute('aria-pressed', 'true'); cd.removeAttribute('title'); cd.setAttribute('aria-label', cd.textContent); return; }
   sync();
 
-  // перший візит за сесію — привітальний салют
-  try { if (!off && !sessionStorage.getItem('uw_ny_fw')) { sessionStorage.setItem('uw_ny_fw', '1');
-    [[.25, .35, 300], [.72, .28, 750], [.5, .42, 1200]].forEach(([px, py, ms]) => setTimeout(() => burst(W * px, H * py, true), ms)); } } catch (e) {}
 })();
