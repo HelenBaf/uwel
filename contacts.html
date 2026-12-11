@@ -89,9 +89,12 @@ $('f').addEventListener('submit',async e=>{
   const r=await fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({_subject:'UWELL: заявка — '+$('svc').value,_template:'table',_captcha:'false','Ім\u2019я':name,'Телефон':phone,'Послуга':$('svc').value,'Соцмережі':$('social').value.trim(),'Задача':$('msg').value.trim()})});
   clearTimeout(to);const j=await r.json().catch(()=>({}));
-  if(!r.ok||!(j.success===true||j.success==='true'))throw 0;
+  if(!r.ok||!(j.success===true||j.success==='true'))throw (j.message||('HTTP '+r.status));
   $('f').style.display='none';$('done').classList.add('on');
- }catch(x){$('err').textContent='Не вдалося надіслати. Зателефонуйте нам: +38 063 316 46 56'}
+ }catch(x){console.warn('UWELL form:',x);
+  const body=encodeURIComponent('Ім\u2019я: '+name+'\nТелефон: '+phone+'\nПослуга: '+$('svc').value+'\nСоцмережі: '+$('social').value.trim()+'\n\n'+$('msg').value.trim());
+  const act=/activat/i.test(String(x));
+  $('err').innerHTML=(act?'Форма ще не активована. ':'Не вдалося надіслати. ')+'<a href="mailto:uwellproductionglobal@gmail.com?subject='+encodeURIComponent('UWELL: заявка — '+$('svc').value)+'&amp;body='+body+'" style="color:#fff;text-decoration:underline">Надіслати поштою</a> або зателефонуйте: <a href="tel:+380633164656" style="color:#fff">+38 063 316 46 56</a>'}
  finally{b.disabled=false;b.textContent='Надіслати заявку'}
 });
 }
