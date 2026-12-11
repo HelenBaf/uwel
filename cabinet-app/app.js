@@ -22,6 +22,7 @@ const TAB_ICO = {
   releases: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
   artists: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/>',
   team: '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  leads: '<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
   my: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
 };
 const RKINDS = ['Сингл', 'EP', 'Альбом', 'Кліп'];
@@ -109,7 +110,8 @@ function demoApi() {
     .map(([d, amount, counter_name, comment, code], k) => ({ id: 'tx' + k, account: 'demo', time: addDays(t, d) + 'T12:00:00', amount, counter_name, description: 'Від: ' + counter_name, comment: (comment + ' ' + code).trim(), payment_id: null }));
   B[0].payment_id = Y[0].id;
   const G = [{ key: 'iban', value: 'UA21 3220 0100 0002 6007 2335 6600 1' }, { key: 'recipient', value: 'ТОВ «Демо Рекордс»' }, { key: 'tax_id', value: '12345678' }];
-  const db = { artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T, bank_tx: B, app_settings: G };
+  const LD = [{ id: uid(), created_at: new Date(Date.now() - 36e5).toISOString(), name: 'Марина (демо)', phone: '+380 67 000 00 00', service: 'Запис треку / пісня під ключ', social: '@marina_demo', message: 'Розрахунок з калькулятора:\n• Пісня під ключ — 45 000 ₴\nРазом: від 45 000 ₴', status: 'new' }];
+  const db = { leads: LD, artists: A, projects: P, payments: Y, sessions: S, profiles: R, releases: L, release_stats: T, bank_tx: B, app_settings: G };
   const wait = v => new Promise(r => setTimeout(() => r(v), 60));
   return {
     demo: true,
@@ -127,7 +129,7 @@ function demoApi() {
 }
 
 /* ── стан ── */
-const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, bankTx: [], settings: {}, noBank: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
+const S = { user: null, profile: null, artists: [], projects: [], payments: [], sessions: [], profiles: [], releases: [], release_stats: [], noReleases: false, leads: [], noLeads: false, bankTx: [], settings: {}, noBank: false, asClient: false, view: '', f: { q: '', artist: '', stage: 'active', pay: 'due', past: false, rel: 'all' } };
 const isStaff = () => !S.asClient && S.profile && TEAM_ROLES.includes(S.profile.role);
 const isAdmin = () => !S.asClient && S.profile?.role === 'admin';
 const artist = id => S.artists.find(a => a.id === id);
@@ -153,6 +155,7 @@ async function loadAll() {
   try { const st = await api.list('app_settings'); S.settings = Object.fromEntries(st.map(x => [x.key, x.value])); } catch (e) { S.settings = {}; }
   S.profiles = await api.list('profiles');
   S.profile = S.profiles.find(p => p.id === S.user.id) || null;
+  if (S.profile && TEAM_ROLES.includes(S.profile.role)) { try { S.leads = (await api.list('leads')).sort((a, b) => b.created_at.localeCompare(a.created_at)); S.noLeads = false; } catch (e) { S.leads = []; S.noLeads = true; } }
   if (S.profile && TEAM_ROLES.includes(S.profile.role)) { try { S.bankTx = (await api.list('bank_tx')).sort((a, b) => b.time.localeCompare(a.time)); S.noBank = false; } catch (e) { S.bankTx = []; S.noBank = true; } }
 }
 
@@ -200,7 +203,7 @@ const humanErr = x => { const s = String(x.message || x); return /Invalid login/
 
 function shell() {
   const tabs = isStaff()
-    ? [['overview', 'Огляд'], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['releases', 'Релізи'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : []), ...(S.profile?.artist_id ? [['my', 'Мої проєкти']] : [])]
+    ? [['overview', 'Огляд'], ['leads', 'Заявки' + (S.leads.filter(x => x.status === 'new').length ? ' · ' + S.leads.filter(x => x.status === 'new').length : '')], ['projects', 'Проєкти'], ['payments', 'Оплати'], ['sessions', 'Сесії'], ['releases', 'Релізи'], ['artists', 'Артисти'], ...(isAdmin() ? [['team', 'Команда']] : []), ...(S.profile?.artist_id ? [['my', 'Мої проєкти']] : [])]
     : [['my', 'Мої проєкти']];
   if (!tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
   const who = S.asClient ? (S.artists[0]?.contact || S.artists[0]?.name || 'артист') : (S.profile?.full_name || S.user.email);
@@ -218,10 +221,10 @@ function view() {
   const v = root.querySelector('#cv'); if (!v) return;
   root.querySelectorAll('.cab-tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + S.view));
   if (!isStaff() || S.view === 'my') { v.innerHTML = clientView(); bindClient(v); return; }
-  v.innerHTML = ({ overview, projects: projectsView, payments: paymentsView, sessions: sessionsView, releases: releasesView, artists: artistsView, team: teamView })[S.view]();
+  v.innerHTML = ({ overview, leads: leadsView, projects: projectsView, payments: paymentsView, sessions: sessionsView, releases: releasesView, artists: artistsView, team: teamView })[S.view]();
   bind(v);
 }
-const VIEWS = ['overview', 'projects', 'payments', 'sessions', 'releases', 'artists', 'team', 'my'];
+const VIEWS = ['overview', 'leads', 'projects', 'payments', 'sessions', 'releases', 'artists', 'team', 'my'];
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && root.querySelector('#cv')) { S.view = h; shell(); } });
 
 /* ── огляд ── */
@@ -500,6 +503,8 @@ function bind(v) {
   v.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { S.f.stage = b.dataset.stage; view(); });
   v.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { S.f.pay = b.dataset.pay; view(); });
   v.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { S.f.rel = b.dataset.rel; view(); });
+  v.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { S.f.lead = b.dataset.lf; view(); });
+  v.querySelectorAll('[data-ls]').forEach(b => b.onclick = async () => { await save('leads', b.dataset.ls, { status: b.dataset.v }, 'Статус заявки змінено'); shell(); });
   v.querySelectorAll('[data-past]').forEach(b => b.onclick = () => { S.f.past = b.dataset.past === '1'; view(); });
   v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => edit(b.dataset.new));
   v.querySelectorAll('[data-edit]').forEach(r => { const go = () => edit(r.dataset.edit, r.dataset.id); r.onclick = e => { if (!e.target.closest('select,button,a')) go(); }; r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) go(); }; });
@@ -532,6 +537,19 @@ function bind(v) {
   v.querySelectorAll('[data-role]').forEach(s => s.onchange = () => save('profiles', s.dataset.role, { role: s.value }, 'Роль змінено'));
   v.querySelectorAll('[data-art]').forEach(s => s.onchange = () => save('profiles', s.dataset.art, { artist_id: s.value || null }, 'Доступ оновлено'));
   const rs = v.querySelector('#resync'); if (rs) rs.onclick = async () => { rs.disabled = true; rs.textContent = 'Синхронізую…'; try { const r = await api.cal({ action: 'resync' }); if (r?.error) throw new Error(r.error); toast(`Готово: ${r?.synced ?? 0} записів у календарі`); } catch (e) { toast('Не вдалося: ' + (e.message || e), true); } rs.disabled = false; rs.textContent = 'Синхронізувати все з календарем'; };
+}
+
+const LSTAT = { new: ['Нова', 'red'], work: ['В роботі', 'yellow'], done: ['Опрацьовано', 'green'], spam: ['Спам', 'gray'] };
+function leadsView() {
+  if (S.noLeads) return `<div class="panel"><h3>Заявки з сайту</h3><p class="cab-mute">Таблиця заявок ще не створена. Виконайте <b>supabase/leads.sql</b> у Supabase → SQL Editor.</p></div>`;
+  const f = S.f.lead || 'open', rows = S.leads.filter(x => f === 'all' || (f === 'open' ? ['new', 'work'].includes(x.status) : x.status === f));
+  const n = k => k === 'all' ? S.leads.length : k === 'open' ? S.leads.filter(x => ['new', 'work'].includes(x.status)).length : S.leads.filter(x => x.status === k).length;
+  return `<div class="cchips">${[['open', 'Активні'], ['new', 'Нові'], ['done', 'Опрацьовані'], ['all', 'Усі']].map(([k, l]) => `<button data-lf="${k}" aria-pressed="${f === k}">${l} <small>${n(k)}</small></button>`).join('')}</div>
+  ${rows.length ? rows.map(x => `<article class="panel lead"><div class="ph"><h3>${esc(x.name)}</h3>${pill(LSTAT[x.status][0], LSTAT[x.status][1])}</div>
+   <p class="cab-mute">${new Date(x.created_at).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${x.service ? ' · ' + esc(x.service) : ''}</p>
+   <p><a href="tel:${esc(x.phone.replace(/[^+\d]/g, ''))}"><b>${esc(x.phone)}</b></a>${x.social ? ` · ${/^@?[\w.]+$/.test(x.social) ? `<a href="https://t.me/${esc(x.social.replace('@', ''))}" target="_blank" rel="noopener">${esc(x.social)}</a>` : esc(x.social)}` : ''}</p>
+   ${x.message ? `<p style="white-space:pre-line">${esc(x.message)}</p>` : ''}
+   <div class="btns2">${x.status !== 'work' ? `<button class="cab-ghost sm" data-ls="${x.id}" data-v="work">В роботу</button>` : ''}${x.status !== 'done' ? `<button class="cab-ghost sm" data-ls="${x.id}" data-v="done">✓ Опрацьовано</button>` : ''}${x.status !== 'spam' ? `<button class="cab-ghost sm" data-ls="${x.id}" data-v="spam">Спам</button>` : ''}</div></article>`).join('') : '<div class="panel"><p class="cab-mute">Заявок немає.</p></div>'}`;
 }
 
 async function save(table, id, patch, msg) {

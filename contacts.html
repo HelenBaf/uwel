@@ -85,11 +85,14 @@ $('f').addEventListener('submit',async e=>{
  if(!name||phone.replace(/\D/g,'').length<9){$('err').textContent='Вкажіть ім\u2019я і телефон.';return}
  $('err').textContent='';const b=$('send');b.disabled=true;b.textContent='Надсилаємо…';
  try{
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
-  const r=await fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-   body:JSON.stringify({_subject:'UWELL: заявка — '+$('svc').value,_template:'table',_captcha:'false','Ім\u2019я':name,'Телефон':phone,'Послуга':$('svc').value,'Соцмережі':$('social').value.trim(),'Задача':$('msg').value.trim()})});
-  clearTimeout(to);const j=await r.json().catch(()=>({}));
-  if(!r.ok||!(j.success===true||j.success==='true'))throw (j.message||('HTTP '+r.status));
+  const lead={name,phone,service:$('svc').value,social:$('social').value.trim()||null,message:$('msg').value.trim()||null};
+  const tmo=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+  const toDb=fetch('https://lstzksyqegyeelclfhsb.supabase.co/rest/v1/leads',{method:'POST',signal:tmo(12000),headers:{'Content-Type':'application/json',apikey:'sb_publishable_hvMNsa57V7UJjRAnsvyphA_W1vpQ8Vq',Prefer:'return=minimal'},body:JSON.stringify(lead)}).then(r=>{if(!r.ok)throw 'db '+r.status;return true});
+  const toMail=fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{signal:tmo(12000),method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({_subject:'UWELL: заявка — '+lead.service,_template:'table',_captcha:'false','Ім\u2019я':name,'Телефон':phone,'Послуга':lead.service,'Соцмережі':lead.social||'','Задача':lead.message||''})})
+   .then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok||!(j.success===true||j.success==='true'))throw (j.message||('mail '+r.status));return true}));
+  toMail.catch(()=>{});
+  await Promise.any([toDb,toMail]).catch(e=>{throw (e.errors||[]).map(String).join(' | ')});
   $('f').style.display='none';$('done').classList.add('on');
  }catch(x){console.warn('UWELL form:',x);
   const body=encodeURIComponent('Ім\u2019я: '+name+'\nТелефон: '+phone+'\nПослуга: '+$('svc').value+'\nСоцмережі: '+$('social').value.trim()+'\n\n'+$('msg').value.trim());
