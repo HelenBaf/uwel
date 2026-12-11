@@ -16,7 +16,7 @@
 <style>
 .amq{overflow:hidden;border-block:1px solid var(--line);padding:18px 0;margin-top:clamp(10px,2vw,24px)}
 .amt{display:flex;align-items:center;gap:34px;width:max-content;animation:amq 32s linear infinite}
-.amt span{font:900 clamp(34px,6vw,84px)/1 Unbounded,sans-serif;color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.35);white-space:nowrap;transition:color .3s}
+.amt span{font:900 clamp(34px,6vw,84px)/1 Unbounded,sans-serif;color:rgba(255,255,255,.14);white-space:nowrap;transition:color .3s}
 .amt span:hover{color:#fff}.amt b{color:#e30613;font-size:clamp(18px,2.4vw,30px)}
 @keyframes amq{to{transform:translateX(calc(-50% - 17px))}}
 .agrid2{--g:clamp(12px,1.6vw,22px);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}.agrid2 .ac{flex:0 0 calc((100% - 3*var(--g))/4)}
@@ -34,6 +34,7 @@
 .ac-b span{color:#ff4b55;font-weight:800;font-size:clamp(11px,1vw,13px);letter-spacing:.02em}
 .ac-b h3{margin:0;font:900 clamp(16px,2vw,28px)/1.05 Unbounded,sans-serif;color:#fff}
 .ac-ig{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(6px);transition:background .3s,transform .3s}
+.ac-ig svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .ac-ig:hover{background:#e30613;transform:scale(1.08)}
 @media(hover:none){.ac img{filter:none}.ac-b{transform:none}}
 @media(max-width:1000px){.agrid2 .ac{flex-basis:calc((100% - 2*var(--g))/3)}}
