@@ -85,9 +85,11 @@ $('f').addEventListener('submit',async e=>{
  if(!name||phone.replace(/\D/g,'').length<9){$('err').textContent='Вкажіть ім\u2019я і телефон.';return}
  $('err').textContent='';const b=$('send');b.disabled=true;b.textContent='Надсилаємо…';
  try{
-  const r=await fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+  const r=await fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({_subject:'UWELL: заявка — '+$('svc').value,_template:'table',_captcha:'false','Ім\u2019я':name,'Телефон':phone,'Послуга':$('svc').value,'Соцмережі':$('social').value.trim(),'Задача':$('msg').value.trim()})});
-  if(!r.ok)throw 0;
+  clearTimeout(to);const j=await r.json().catch(()=>({}));
+  if(!r.ok||!(j.success===true||j.success==='true'))throw 0;
   $('f').style.display='none';$('done').classList.add('on');
  }catch(x){$('err').textContent='Не вдалося надіслати. Зателефонуйте нам: +38 063 316 46 56'}
  finally{b.disabled=false;b.textContent='Надіслати заявку'}
