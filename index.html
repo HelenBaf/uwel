@@ -19,13 +19,18 @@
 .hdist .hd-l{font:800 10px/1 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff4b55;writing-mode:vertical-rl;transform:rotate(180deg)}
 .hdist .hd-t{display:flex;flex-direction:column;gap:4px;flex:1}.hdist b{font:800 16px/1.2 Unbounded,sans-serif}.hdist b i{font-style:normal;color:#ff4b55}
 .hdist small{color:var(--mute);font-size:13px}.hdist svg{width:20px;height:20px;flex:none}
-.team2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.t2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:20px 10px;background:var(--card);border:1px solid var(--line);border-radius:20px;transition:border-color .3s,transform .3s}
-.t2:hover{border-color:rgba(227,6,19,.55);transform:translateY(-3px)}
-.t2 img,.t2 i{width:72px;height:72px;border-radius:50%;object-fit:cover;object-position:50% 25%;margin-bottom:6px}
-.t2 i{display:grid;place-items:center;font:800 20px Unbounded,sans-serif;font-style:normal;background:linear-gradient(145deg,var(--red),#5a0710)}
-.t2 b{font:800 clamp(13px,1.4vw,18px)/1.2 Unbounded,sans-serif}.t2 span{color:var(--red2);font-weight:700;font-size:clamp(11px,1.1vw,14px)}
-@media(max-width:600px){.team2{gap:8px}.t2{padding:14px 6px}.t2 img,.t2 i{width:54px;height:54px}}
+.team2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.t2{margin:0;position:relative;aspect-ratio:4/5;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#111;transition:border-color .3s,transform .3s}
+.t2:hover{border-color:rgba(227,6,19,.6);transform:translateY(-4px)}
+.t2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transition:transform .8s}
+.t2:hover img{transform:scale(1.05)}
+.t2::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.88))}
+.t2.noimg{background:radial-gradient(90% 70% at 50% 35%,rgba(227,6,19,.55),transparent 70%),#120305}
+.t2 i{position:absolute;inset:0 0 22%;display:grid;place-items:center;font:800 clamp(40px,6vw,84px) Unbounded,sans-serif;font-style:normal;color:#fff}
+.t2 figcaption{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:clamp(12px,2vw,24px);display:flex;flex-direction:column;gap:6px}
+.t2 figcaption span{color:#ff4b55;font-weight:800;font-size:clamp(10px,1.1vw,14px)}
+.t2 figcaption b{font:800 clamp(13px,1.8vw,24px)/1.15 Unbounded,sans-serif;color:#fff}
+@media(max-width:600px){.team2{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:-20px;padding:0 20px 6px 0;scrollbar-width:none}.team2::-webkit-scrollbar{display:none}.t2{flex:0 0 64%;scroll-snap-align:start;border-radius:20px}.t2 figcaption b{font-size:18px}.t2 figcaption span{font-size:12px}}
 .pwall{display:flex;flex-direction:column;gap:14px;-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .pmq{overflow:hidden}.pmt{display:flex;gap:14px;width:max-content;animation:pmq 38s linear infinite}.pmq.rev .pmt{animation-direction:reverse;animation-duration:44s}
 .pdup{display:contents}.pwall:hover .pmt{animation-play-state:paused}
@@ -71,10 +76,10 @@
 </div></div></section>
 <section class="pad"><div class="wrap"><div class="rv" style="margin-bottom:clamp(28px,4vw,52px)"><span class="eyebrow">Продюсери</span><h2 class="h2">Головні продюсери UWELL PRODUCTION</h2><p class="lead">Продюсери, кожен зі своєю спеціалізацією та унікальним звучанням.</p></div><div class="grid g2"><div class="card prod rv"><img class=pav src=artist-razo.jpg alt=''><h3>RAZO</h3><span class="role">Засновник UWELL, музичний продюсер та артист лейблу</span><p>Мультижанровий виконавець, автор хітів «Очі в очі» та «Нерусский». Його стиль, продакшн та артистичність визначають звучання лейблу.</p></div><div class="card prod rv"><img class=pav src=artist-boilook.jpg alt=''><h3>BOILOOK</h3><span class="role">Саундпродюсер, артист, міксмейкер</span><p>Створює яскраві сучасні саунд-рішення, що поєднують енергію електроніки з живим драйвом.</p></div></div></div></section>
 <section class="pad" style="background:var(--bg2)"><div class="wrap"><div class="rv" style="margin-bottom:clamp(24px,3vw,40px)"><span class="eyebrow">Команда</span><h2 class="h2">Люди за UWELL</h2></div><div class="team2 rv">
- <div class="t2"><img src="team-olena.jpg" alt="Олена Шевченко" loading="lazy"><b>Олена Шевченко</b><span>Директор</span></div>
- <div class="t2"><img src="artist-razo.jpg" alt="RAZO" loading="lazy"><b>RAZO</b><span>Засновник · продюсер</span></div>
- <div class="t2"><i>ЮА</i><b>Юлія Авалян</b><span>Маркетолог</span></div>
-</div></div></section>
+ <figure class="t2"><img src="team-olena.jpg" alt="Олена Шевченко" loading="lazy"><figcaption><span>Директор</span><b>Олена Шевченко</b></figcaption></figure>
+ <figure class="t2"><img src="artist-razo.jpg" alt="RAZO" loading="lazy"><figcaption><span>Засновник · продюсер</span><b>RAZO</b></figcaption></figure>
+ <figure class="t2 noimg"><i>ЮА</i><figcaption><span>Маркетолог</span><b>Юлія Авалян</b></figcaption></figure>
+</div></div></div></section>
 <section class="pad"><div class="wrap"><div class="rv" style="margin-bottom:clamp(24px,3vw,40px)"><span class="eyebrow">Партнери</span><h2 class="h2">З нами працюють</h2><p class="lead">Спортивні ліги, майданчики, медіа й бренди.</p></div></div>
 <div class="pwall rv"><div class="pmq "><div class="pmt"><div class="pq"><b>The Orchard</b><small>Sony Music · дистрибуція</small></div><div class="pq"><b>ЛПС</b><small>Ліга професійного самбо</small></div><div class="pq"><b>ATLAS</b><small>UWELL Music Fest</small></div><div class="pq"><b>Ми-Україна</b><small>Медіапартнер фестивалю</small></div><div class="pq"><b>Київ24</b><small>Медіапартнер</small></div><span class="pdup" aria-hidden="true"><div class="pq"><b>The Orchard</b><small>Sony Music · дистрибуція</small></div><div class="pq"><b>ЛПС</b><small>Ліга професійного самбо</small></div><div class="pq"><b>ATLAS</b><small>UWELL Music Fest</small></div><div class="pq"><b>Ми-Україна</b><small>Медіапартнер фестивалю</small></div><div class="pq"><b>Київ24</b><small>Медіапартнер</small></div></span></div></div><div class="pmq rev"><div class="pmt"><div class="pq"><b>Апостроф</b><small>Медійний холдинг</small></div><div class="pq"><b>Concert.ua</b><small>Квитковий партнер</small></div><div class="pq"><b>Kontramarka</b><small>Квитковий партнер</small></div><div class="pq"><b>PRAVDA</b><small>WELL CONNECTED</small></div><div class="pq"><b>PANDA</b><small>Партнер подій</small></div><span class="pdup" aria-hidden="true"><div class="pq"><b>Апостроф</b><small>Медійний холдинг</small></div><div class="pq"><b>Concert.ua</b><small>Квитковий партнер</small></div><div class="pq"><b>Kontramarka</b><small>Квитковий партнер</small></div><div class="pq"><b>PRAVDA</b><small>WELL CONNECTED</small></div><div class="pq"><b>PANDA</b><small>Партнер подій</small></div></span></div></div></div></section>
 <section class="pad" style="background:var(--bg2)"><div class="wrap"><div class="rv" style="margin-bottom:clamp(28px,4vw,52px)"><span class="eyebrow">Локація</span><h2 class="h2">Ми в Києві</h2><p class="lead">Студія, знімальна команда й продакшн — в одному місці: вул. Євгена Чикаленка, 8Б.</p></div><div class="loc rv"><div class="info"><div class="ai a-pin"><svg viewBox="0 0 24 24"><g class="pn"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle class="fl" cx="12" cy="10" r="2.5"/></g></svg></div><h3 style="font-size:clamp(24px,2.6vw,34px)">вул. Євгена Чикаленка, 8Б</h3>
