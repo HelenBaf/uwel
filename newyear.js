@@ -10,7 +10,9 @@
   const YEAR = new Date(NY).getFullYear();
 
   const st = document.createElement('style'); st.id = 'uw-ny-style';
-  st.textContent = `#uw-gar{position:fixed;left:0;right:0;height:34px;pointer-events:none;z-index:59}
+  st.textContent = `#uw-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:58;-webkit-mask:linear-gradient(90deg,#000 0,#000 9%,transparent 24%,transparent 76%,#000 91%,#000);mask:linear-gradient(90deg,#000 0,#000 9%,transparent 24%,transparent 76%,#000 91%,#000)}
+@media(max-width:600px){#uw-snow{-webkit-mask:linear-gradient(90deg,#000 0,transparent 16%,transparent 84%,#000);mask:linear-gradient(90deg,#000 0,transparent 16%,transparent 84%,#000)}}
+#uw-gar{position:fixed;left:0;right:0;height:34px;pointer-events:none;z-index:59}
 #uw-cd{position:fixed;left:16px;bottom:16px;z-index:61;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(30,8,10,.88),rgba(10,10,12,.88));backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s,border-color .25s,opacity .25s}
 #uw-cd:hover{transform:translateY(-2px);border-color:rgba(255,75,85,.5)}
 #uw-cd .t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:12px;border-right:1px solid rgba(255,255,255,.1)}
@@ -40,13 +42,19 @@
 
   // ── гірлянда ──
   const gar = document.createElement('canvas'); gar.id = 'uw-gar'; gar.setAttribute('aria-hidden', 'true');
-  document.documentElement.append(gar, cd);
-  const g = gar.getContext('2d');
+  const sn = document.createElement('canvas'); sn.id = 'uw-snow'; sn.setAttribute('aria-hidden', 'true');
+  document.documentElement.append(sn, gar, cd);
+  const g = gar.getContext('2d'), sx = sn.getContext('2d');
+  let flakes = [];
+  const edgeX = () => { const z = W < 600 ? .16 : .24, r = Math.random() * z * W; return Math.random() < .5 ? r : W - r; };
+  const flake = top => ({ x: edgeX(), y: top ? -10 : Math.random() * H, r: .8 + Math.random() * 2.2, vy: .25 + Math.random() * .6, a: Math.random() * 6.28, sw: .3 + Math.random() * .8, o: .25 + Math.random() * .45 });
   const COLS = ['#ff2a36', '#ffffff', '#ffb43d', '#ff2a36', '#ff6a8a'];
   let W = 0, H = 0, dpr = 1, bulbs = [], raf = 0;
   const size = () => {
     dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     gar.width = W * dpr; gar.height = 34 * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sn.width = W * dpr; sn.height = H * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(90, H / (W < 600 ? 22 : 11))); flakes = Array.from({ length: n }, () => flake(false));
     const step = W < 600 ? 34 : 44; bulbs = [];
     for (let x = step / 2, i = 0; x < W; x += step, i++) bulbs.push({ x, i, c: COLS[i % COLS.length] });
   };
@@ -73,20 +81,27 @@
       g.globalAlpha = 1; g.fillStyle = '#2a2a2e'; g.fillRect(b.x - 2, y - 7, 4, 3);
     }
     g.globalAlpha = 1;
+    sx.clearRect(0, 0, W, H);
+    for (const p of flakes) {
+      p.a += .01 * dt; p.y += p.vy * dt; p.x += Math.sin(p.a) * p.sw * .3 * dt;
+      if (p.y > H + 10) Object.assign(p, flake(true));
+      sx.globalAlpha = p.o; sx.fillStyle = '#fff'; sx.beginPath(); sx.arc(p.x, p.y, p.r, 0, 6.283); sx.fill();
+    }
+    sx.globalAlpha = 1;
     raf = requestAnimationFrame(frame);
   };
-  const start = () => { if (off || raf) return; gar.style.display = ''; t0 = 0; raf = requestAnimationFrame(frame); };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, W, 34); };
+  const start = () => { if (off || raf) return; gar.style.display = sn.style.display = ''; t0 = 0; raf = requestAnimationFrame(frame); };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, W, 34); sx.clearRect(0, 0, W, H); };
   const sync = () => {
     cd.setAttribute('aria-pressed', String(!off));
-    cd.setAttribute('aria-label', (off ? 'Увімкнути' : 'Вимкнути') + ' новорічну гірлянду'); cd.title = cd.getAttribute('aria-label');
-    gar.style.display = off ? 'none' : ''; off ? stop() : start();
+    cd.setAttribute('aria-label', (off ? 'Увімкнути' : 'Вимкнути') + ' гірлянду й сніг'); cd.title = cd.getAttribute('aria-label');
+    gar.style.display = sn.style.display = off ? 'none' : ''; off ? stop() : start();
   };
   cd.onclick = e => { e.stopPropagation(); off = !off; try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (x) {} sync(); };
   addEventListener('resize', size, { passive: true });
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : (!off && start()));
   size();
-  if (reduce) { off = true; gar.remove(); cd.onclick = null; cd.style.cursor = 'default'; cd.setAttribute('aria-pressed', 'true'); cd.removeAttribute('title'); cd.setAttribute('aria-label', cd.textContent); return; }
+  if (reduce) { off = true; gar.remove(); sn.remove(); cd.onclick = null; cd.style.cursor = 'default'; cd.setAttribute('aria-pressed', 'true'); cd.removeAttribute('title'); cd.setAttribute('aria-label', cd.textContent); return; }
   sync();
 
 })();
