@@ -22,7 +22,13 @@
   const g = gar.getContext('2d'), sx = sn.getContext('2d');
   let flakes = [];
   const edgeX = () => { const z = W < 600 ? .16 : .24, r = Math.random() * z * W; return Math.random() < .5 ? r : W - r; };
-  const flake = top => ({ x: edgeX(), y: top ? -10 : Math.random() * H, r: .8 + Math.random() * 2.2, vy: .25 + Math.random() * .6, a: Math.random() * 6.28, sw: .3 + Math.random() * .8, o: .25 + Math.random() * .45 });
+  const flake = top => ({ x: edgeX(), y: top ? -10 : Math.random() * H, r: 3 + Math.random() * 6, vy: .25 + Math.random() * .55, a: Math.random() * 6.28, sw: .3 + Math.random() * .8, o: .3 + Math.random() * .45, rot: Math.random() * 6.28, vr: -.008 + Math.random() * .016 });
+  const flakeShape = (c, p) => {
+    c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.beginPath();
+    const r = p.r, b = r * .45, t = r * .3;
+    for (let i = 0; i < 6; i++) { c.moveTo(0, 0); c.lineTo(0, -r); c.moveTo(0, -b); c.lineTo(t, -b - t); c.moveTo(0, -b); c.lineTo(-t, -b - t); if (r > 6) { c.moveTo(0, -r * .75); c.lineTo(t * .7, -r * .75 - t * .7); c.moveTo(0, -r * .75); c.lineTo(-t * .7, -r * .75 - t * .7); } c.rotate(Math.PI / 3); }
+    c.lineWidth = r > 6 ? 1.3 : 1; c.stroke(); c.restore();
+  };
   const COLS = ['#ff2a36', '#ffffff', '#ffb43d', '#ff2a36', '#ff6a8a'];
   let W = 0, H = 0, dpr = 1, bulbs = [], raf = 0;
   const size = () => {
@@ -30,7 +36,7 @@
     if (scrollY < 5) gar.style.top = headerBottom() + 'px';
     gar.width = W * dpr; gar.height = 34 * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     sn.width = W * dpr; sn.height = H * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(90, H / (W < 600 ? 22 : 11))); flakes = Array.from({ length: n }, () => flake(false));
+    const n = Math.round(Math.min(60, H / (W < 600 ? 30 : 15))); flakes = Array.from({ length: n }, () => flake(false));
     const step = W < 600 ? 34 : 44; bulbs = [];
     for (let x = step / 2, i = 0; x < W; x += step, i++) bulbs.push({ x, i, c: COLS[i % COLS.length] });
   };
@@ -56,11 +62,11 @@
       g.globalAlpha = 1; g.fillStyle = '#2a2a2e'; g.fillRect(b.x - 2, y - 7, 4, 3);
     }
     g.globalAlpha = 1;
-    sx.clearRect(0, 0, W, H);
+    sx.clearRect(0, 0, W, H); sx.strokeStyle = '#fff'; sx.lineCap = 'round';
     for (const p of flakes) {
       p.a += .01 * dt; p.y += p.vy * dt; p.x += Math.sin(p.a) * p.sw * .3 * dt;
       if (p.y > H + 10) Object.assign(p, flake(true));
-      sx.globalAlpha = p.o; sx.fillStyle = '#fff'; sx.beginPath(); sx.arc(p.x, p.y, p.r, 0, 6.283); sx.fill();
+      p.rot += p.vr * dt; sx.globalAlpha = p.o; flakeShape(sx, p);
     }
     sx.globalAlpha = 1;
     raf = requestAnimationFrame(frame);
