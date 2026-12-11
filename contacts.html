@@ -78,6 +78,7 @@ const st=document.querySelector('.stack');if(st&&matchMedia('(pointer:fine)').ma
 <script>
 {
 const $=id=>document.getElementById(id);
+try{const cv=sessionStorage.getItem('uw_calc');if(cv&&!$('msg').value){$('msg').value=cv;sessionStorage.removeItem('uw_calc')}}catch(e){}
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();
  const name=$('name').value.trim(),phone=$('phone').value.trim();
