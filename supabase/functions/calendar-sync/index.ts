@@ -88,7 +88,7 @@ function eventFor(table: string, row: any, artist: string, project: string) {
   if (table === "payments") {
     if (row.paid_at || !row.due_date) return null;
     return {
-      summary: `💳 Оплата ${money(row.amount)}: ${artist} — ${project}`,
+      summary: row.direction === "out" ? `💸 Виплата ${money(row.amount)} артисту: ${artist} — ${project}` : `💳 Оплата ${money(row.amount)}: ${artist} — ${project}`,
       description: [row.method && `Спосіб: ${row.method}`, row.note, SITE + "#payments"].filter(Boolean).join("\n"),
       start: { date: row.due_date }, end: { date: nextDay(row.due_date) }, colorId: "10",
       reminders: { useDefault: false, overrides: [{ method: "popup", minutes: 24 * 60 }, { method: "popup", minutes: 9 * 60 }] },
