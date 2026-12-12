@@ -63,6 +63,12 @@
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Конструктор біта UWELL", "url": "https://uwell.kyiv.ua/beatmaker", "applicationCategory": "MultimediaApplication", "operatingSystem": "Будь-який браузер", "inLanguage": "uk", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "UAH"}, "provider": {"@id": "https://uwell.kyiv.ua/#org"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Як зробити біт онлайн безкоштовно?", "acceptedAnswer": {"@type": "Answer", "text": "Обери жанр у конструкторі UWELL — трап, хіп-хоп, поп, lo-fi, дрил чи хаус, — натисни ▶ і вмикай барабани, бас, акорди й мелодію. Натискай клітинки барабанів, щоб змінити ритм, крути темп і тональність. Реєстрація не потрібна, усе безкоштовно."}}, {"@type": "Question", "name": "Чи можна поділитися своїм бітом?", "acceptedAnswer": {"@type": "Answer", "text": "Так. Натисни «Поділитися бітом» — посилання відкриє саме той біт, який ти зібрав: жанр, ритм, акорди, темп і тональність."}}, {"@type": "Question", "name": "Як записати пісню на свій біт?", "acceptedAnswer": {"@type": "Answer", "text": "Натисни «Записати трек на цьому біті» й залиш контакти. Продюсер UWELL послухає біт, допрацює його до професійного звучання й запросить тебе на запис вокалу в студію в Києві."}}, {"@type": "Question", "name": "Чи можна замовити ексклюзивний біт?", "acceptedAnswer": {"@type": "Answer", "text": "Так, продюсери UWELL пишуть біти на замовлення під твій голос і стиль — від 6 000 ₴. Права на біт отримуєш ти."}}, {"@type": "Question", "name": "Який темп обрати для трапу, хіп-хопу чи хаусу?", "acceptedAnswer": {"@type": "Answer", "text": "Трап і дрил зазвичай 130–150 BPM, класичний хіп-хоп 85–95 BPM, lo-fi 70–90 BPM, поп 100–120 BPM, хаус 120–128 BPM. У конструкторі темп для кожного жанру вже підібрано, але його можна змінити."}}]}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UWELL">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body>
 <div class="progress" id="prog"></div>
@@ -133,7 +139,7 @@
   <div class="fgrid4">
     <div><a class="brand" href="./"><img src="uwell-prod-logo.png" alt="" width="42" height="42"><span><b>UWELL</b><small>GROUP · KYIV</small></span></a>
       <p>Від ідеї артиста — до сильного медійного бренду: архетип, звук, образ, контент.</p></div>
-    <div><h4>Розділи</h4><a href="./">Головна</a><a href="cases">Портфоліо</a><a href="artists">Артисти</a><a href="studio">Послуги</a><a href="basketball">Баскетбол</a><a href="kids">KIDS</a><a href="contacts">Контакти</a><a href="beatmaker">Конструктор біта</a><a href="cabinet">Кабінет</a></div>
+    <div><h4>Розділи</h4><a href="./">Головна</a><a href="cases">Портфоліо</a><a href="artists">Артисти</a><a href="studio">Послуги</a><a href="basketball">Баскетбол</a><a href="kids">KIDS</a><a href="contacts">Контакти</a><a href="beatmaker">Конструктор біта</a><a href="app">📱 Додаток UWELL</a><a href="cabinet">Кабінет</a></div>
     <div><h4>Соцмережі</h4><a href="https://www.instagram.com/uwell.production/">Instagram</a><a href="https://www.youtube.com/@uwellprod">YouTube</a><a href="https://www.instagram.com/uwell.kids/">UWELL KIDS</a></div>
     <div><h4>Контакти</h4><a href="tel:+380633164656">+38 063 316 46 56</a><a href="mailto:uwellproductionglobal@gmail.com">uwellproductionglobal@gmail.com</a><span style="color:var(--mute)">Київ, вул. Євгена Чикаленка, 8Б</span><span style="color:var(--mute);display:block;margin-top:6px">Пн–Пт 10:00–20:00 · Сб–Нд 10:00–18:00</span></div>
   </div>
@@ -159,7 +165,7 @@ const st=document.querySelector('.stack');if(st&&matchMedia('(pointer:fine)').ma
 </script>
 
 <script src="newyear.js?v=7"></script>
-<script src="music/player.js?v=8"></script>
+<script src="music/player.js?v=9"></script>
 <script>
 (()=>{const root=document.getElementById('bm');if(!root)return;
 const $=id=>document.getElementById(id);
