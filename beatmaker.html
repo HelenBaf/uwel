@@ -34,6 +34,7 @@
 .bx-f b{color:#fff}.bx-f input[type=range]{accent-color:#e30613;width:100%}
 .bx-f select{font:700 15px Manrope,sans-serif;color:#fff;background:#141416;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .bx-btn{font:800 14px Manrope,sans-serif;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px 16px;cursor:pointer}.bx-btn:hover{border-color:#e30613}
+.bx-ch{font-weight:800;font-size:14px;color:#ff4b55;align-self:center}
 .bx-layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .bx-ly{border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:all .2s;user-select:none}
 .bx-ly.on{border-color:#e30613;background:linear-gradient(160deg,rgba(227,6,19,.18),transparent 70%)}
@@ -92,7 +93,8 @@
  <div class="bx-ctl">
   <label class="bx-f"><span>Темп <b id="bxBpmV">140</b> BPM</span><input type="range" id="bxBpm" min="70" max="170" value="140"></label>
   <label class="bx-f"><span>Тональність</span><select id="bxKey"></select></label>
-  <button type="button" class="bx-btn" id="bxShuf">🎲 Нова мелодія</button>
+  <button type="button" class="bx-btn" id="bxShuf">🎲 Нова мелодія й акорди</button>
+  <span class="bx-ch" id="bxCh"></span>
  </div>
 
  <div class="bx-layers" id="bxLayers"></div>
@@ -166,19 +168,20 @@ const MIN=[0,2,3,5,7,8,10],MAJ=[0,2,4,5,7,9,11];
 const ROWS=[['kick','Бочка'],['snare','Снейр'],['clap','Клеп'],['hat','Хет'],['ohat','Відкр. хет']];
 const P=s=>s.split('').map(c=>c==='x'?1:0);
 const G={
- trap:{n:'Трап',bpm:140,sc:MIN,key:1,sw:0,prog:[0,5,2,6],b808:1,half:1,
+ trap:{n:'Трап',bpm:140,sc:MIN,key:1,sw:0,progs:[[0,5,2,6],[0,5,3,4],[0,6,5,6],[0,2,5,4],[5,6,0,0],[0,3,5,6]],b808:1,half:1,
   d:['x......x..x.....','........x.......','................','x.x.x.x.x.x.x.x.','................'],roll:[11,15]},
- hiphop:{n:'Хіп-хоп',bpm:90,sc:MIN,key:9,sw:.16,prog:[0,3,6,2],
+ hiphop:{n:'Хіп-хоп',bpm:90,sc:MIN,key:9,sw:.16,progs:[[0,3,6,2],[0,5,3,4],[0,3,0,4],[3,4,0,5],[0,6,5,4],[0,2,3,6]],
   d:['x......x.xx.....','....x.......x...','................','x.x.x.x.x.x.x.x.','..............x.']},
- pop:{n:'Поп',bpm:112,sc:MAJ,key:0,sw:0,prog:[0,4,5,3],
+ pop:{n:'Поп',bpm:112,sc:MAJ,key:0,sw:0,progs:[[0,4,5,3],[5,3,0,4],[0,5,3,4],[3,0,4,5],[0,3,5,4],[0,2,3,4]],
   d:['x.....x.x.......','....x.......x...','....x.......x...','x.x.x.x.x.x.x.x.','................']},
- lofi:{n:'Lo-fi',bpm:80,sc:MAJ,key:5,sw:.22,prog:[1,4,0,5],sev:1,soft:1,
+ lofi:{n:'Lo-fi',bpm:80,sc:MAJ,key:5,sw:.22,progs:[[1,4,0,5],[3,2,1,0],[0,5,1,4],[3,4,2,5],[1,4,2,5],[5,1,4,0]],sev:1,soft:1,
   d:['x......x..x.....','....x.......x...','................','x.x.x.x.x.x.x.x.','................']},
- drill:{n:'Дрил',bpm:142,sc:MIN,key:6,sw:0,prog:[0,5,3,4],b808:1,half:1,slide:1,
+ drill:{n:'Дрил',bpm:142,sc:MIN,key:6,sw:0,progs:[[0,5,3,4],[0,6,5,4],[0,3,5,6],[0,5,6,4],[0,2,3,4],[0,6,3,5]],b808:1,half:1,slide:1,
   d:['x.........x.....','....x.......x..x','................','x..x..x.x..x..x.','................'],roll:[7]},
- house:{n:'Хаус',bpm:124,sc:MIN,key:7,sw:0,prog:[0,5,6,4],
+ house:{n:'Хаус',bpm:124,sc:MIN,key:7,sw:0,progs:[[0,5,6,4],[0,3,5,4],[0,6,3,4],[5,6,0,0],[0,2,5,6],[3,4,0,0]],
   d:['x...x...x...x...','................','....x.......x...','x.x.x.x.x.x.x.x.','..x...x...x...x.']}
 };
+const prog=()=>{const a=G[st.g].progs;return a[st.seed%a.length]};
 const LY=[['drums','Барабани',.9],['bass','Бас',.8],['chords','Акорди',.55],['mel','Мелодія',.5]];
 let st={g:'trap',bpm:140,key:1,seed:7,on:{drums:1,bass:1,chords:1,mel:1},vol:{drums:.9,bass:.8,chords:.55,mel:.5},grid:null};
 const loadPreset=g=>{const p=G[g];st.g=g;st.bpm=p.bpm;st.key=p.key;st.grid=p.d.map(P)};
@@ -241,17 +244,20 @@ const bass=(t,m,dur,glideTo)=>{const p=G[st.g],out=bus.bass,o=ctx.createOscillat
 const pluck=(t,m,dur)=>{const out=bus.mel,o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type=G[st.g].soft?'sine':'square';o.frequency.value=hz(m);lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(700,t+dur);env(g,t,.003,.22,dur);o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)};
 // seeded melody: 2 bars of 16 steps repeated, chord-aware
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
-const mkMel=()=>{const r=rnd(st.seed*977+st.key*31+Object.keys(G).indexOf(st.g)*7),p=G[st.g];mel=[];
- for(let bar=0;bar<4;bar++){const cd=p.prog[bar];for(let i=0;i<16;i++){
+let mkMel=()=>{const r=rnd(st.seed*977+st.key*31+Object.keys(G).indexOf(st.g)*7),p=G[st.g];mel=[];
+ for(let bar=0;bar<4;bar++){const cd=prog()[bar];for(let i=0;i<16;i++){
   const strong=i%4===0,pr=strong?.75:(i%2===0?.45:.18);let n=null;
   if(bar%2===1&&bar>0&&mel.length>=16*(bar-1)+16){/* keep motif shape */}
   if(r()<pr){const pool=[0,2,4,7,4,2];n=deg(p,cd+pool[Math.floor(r()*pool.length)],5)}
   mel.push(n)}}
- for(let i=0;i<16;i++){if(mel[32+i]!=null&&mel[i]!=null)mel[32+i]=mel[i]+(deg(p,p.prog[2],5)-deg(p,p.prog[0],5))}};
+ for(let i=0;i<16;i++){if(mel[32+i]!=null&&mel[i]!=null)mel[32+i]=mel[i]+(deg(p,prog()[2],5)-deg(p,prog()[0],5))}};
+const chName=d=>{const p=G[st.g],n=chordNotes(p,d),r=n[0],t=n[1]-r,f=n[2]-r;let q=t===3?(f===6?'dim':'m'):'';if(p.sev){const s=n[3]-r;q+=(s===11?'maj7':'7');if(q==='m7'&&f===6)q='m7b5'}return KEYS[r%12]+q};
+const chLbl=()=>{const e=document.getElementById('bxCh');if(e)e.textContent='Акорди: '+prog().map(chName).join(' – ')};
+const _mk=mkMel;mkMel=()=>{_mk();chLbl()};
 mkMel();
 const sched=(s,t)=>{const p=G[st.g],i=s%16,bar=Math.floor(s/16)%4,spb=60/st.bpm/4;
  if(st.on.drums)ROWS.forEach(([k],r)=>{if(st.grid[r][i]){hit(k,t);if(k==='hat'&&p.roll&&p.roll.includes(i)){hit('hat',t+spb/3);hit('hat',t+2*spb/3)}}});
- const cd=p.prog[bar];
+ const cd=prog()[bar];
  if(st.on.chords&&i===0)pad(t,chordNotes(p,cd),spb*16);
  if(st.on.bass){const kick=st.grid[0];
   if(p.b808){if(kick[i]){let len=1;while(i+len<16&&!kick[i+len])len++;const nx=p.slide&&i+len<16&&len>2?bassNote(p,cd+(bar%2?4:-3)):0;bass(t,bassNote(p,cd),spb*Math.min(len,8),nx)}}
