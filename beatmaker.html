@@ -284,8 +284,8 @@ const lead=(t,m,dur)=>{const p=G[st.g],out=bus.mel;
  else if(p.mi==='ep')fm(t,m,dur,1,1.4,.11,out,1.3,1);
  else{const lp=ctx.createBiquadFilter(),g=ctx.createGain();lp.type='lowpass';lp.Q.value=3;lp.frequency.setValueAtTime(5000,t);lp.frequency.exponentialRampToValueAtTime(600,t+.25);env(g,t,.002,.1,Math.max(.25,dur*.8));
   [['sawtooth',-7],['square',7]].forEach(([ty,dt])=>{const o=osc(ty,hz(m),t);o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+dur+.3)});lp.connect(g);g.connect(out)}};
-const crackle=on=>{if(on&&!crk&&ctx){const sr=ctx.sampleRate,b=ctx.createBuffer(1,sr*2,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++){d[i]=(Math.random()<.0009?(Math.random()*2-1)*.9:0)+(Math.random()*2-1)*.012}
-  crk=ctx.createBufferSource();crk.buffer=b;crk.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=3000;f.Q.value=.5;const g=ctx.createGain();g.gain.value=.35;crk.connect(f);f.connect(g);g.connect(master);crk.start()}
+const crackle=on=>{if(on&&!crk&&ctx){const sr=ctx.sampleRate,b=ctx.createBuffer(1,sr*2,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++){d[i]=Math.random()<.00035?(Math.random()*2-1)*.7:0}
+  crk=ctx.createBufferSource();crk.buffer=b;crk.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.7;const g=ctx.createGain();g.gain.value=.22;crk.connect(f);f.connect(g);g.connect(master);crk.start()}
  else if(!on&&crk){try{crk.stop()}catch(e){}crk=null}};
 // seeded melody: 2 bars of 16 steps repeated, chord-aware
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
