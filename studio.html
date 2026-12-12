@@ -80,12 +80,12 @@
 <style>
 .phead.hasvid{min-height:min(78vh,720px);display:flex;align-items:center}.phead.hasvid>.wrap{width:100%}.phead.hasvid .khead{grid-template-columns:minmax(0,1fr);justify-items:start;margin-left:auto;margin-right:auto}.phead.hasvid .khead>.rv{margin:0}.phead.hasvid .khead>.rv{max-width:720px}
 .hasvid{position:relative;overflow:hidden}
-.hbg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#070707}
-.hbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;filter:saturate(1.1) contrast(1.05)}
-.hbg video.on{opacity:.8}
-.hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,7,7,.92) 0%,rgba(7,7,7,.7) 45%,rgba(7,7,7,.35) 100%),linear-gradient(180deg,rgba(7,7,7,.35) 0%,transparent 30%,transparent 70%,#070707 100%)}
+.hbg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#070707;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,rgba(0,0,0,.45) 52%,#000 78%);mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,rgba(0,0,0,.45) 52%,#000 78%)}
+.hbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;filter:brightness(.62) saturate(.85) contrast(1.12) blur(1.5px);transform:scale(1.04)}
+.hbg video.on{opacity:1}
+.hbg::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 80% 50%,rgba(227,6,19,.22),transparent 70%),linear-gradient(180deg,rgba(7,7,7,.55) 0%,transparent 25%,transparent 70%,#070707 100%)}
 .hasvid>.wrap,.hero.hasvid .grain{position:relative;z-index:1}
-@media(max-width:900px){.hbg::after{background:linear-gradient(180deg,rgba(7,7,7,.55) 0%,rgba(7,7,7,.8) 55%,#070707 100%)}}
+@media(max-width:900px){.hbg{-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 45%,transparent 85%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 45%,transparent 85%)}.hbg::after{background:linear-gradient(180deg,rgba(7,7,7,.3) 0%,rgba(7,7,7,.75) 60%,#070707 100%)}}
 </style>
 </head>
 <body>
