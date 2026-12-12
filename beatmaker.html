@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Конструктор біта онлайн — збери свій біт безкоштовно | UWELL</title>
+<meta name="description" content="Безкоштовний онлайн-конструктор біта від студії UWELL: трап, хіп-хоп, поп, lo-fi, дрил, хаус. Обери жанр, барабани, бас і мелодію, поділись бітом із друзями або запиши на нього свій трек.">
+<link rel="canonical" href="https://uwell.kyiv.ua/beatmaker">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UWELL">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:url" content="https://uwell.kyiv.ua/beatmaker">
+<meta property="og:title" content="Збери свій біт — конструктор UWELL">
+<meta property="og:description" content="Послухай біт, який я зібрав у конструкторі UWELL, і збери свій.">
+<meta property="og:image" content="https://uwell.kyiv.ua/hero-production.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070707">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=c1b3">
+<style>
+.bx{border:1px solid var(--line);border-radius:32px;background:radial-gradient(80% 60% at 100% 0,rgba(227,6,19,.22),transparent 60%),var(--card);padding:clamp(16px,3vw,36px);display:flex;flex-direction:column;gap:20px}
+.bx-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bx-play{width:72px;height:72px;border-radius:50%;border:0;background:#e30613;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;box-shadow:0 0 0 0 rgba(227,6,19,.6);transition:transform .2s,background .2s}
+.bx-play:hover{background:#ff2a36;transform:scale(1.05)}.bx-play svg{width:32px;height:32px;fill:#fff}
+.bx-play.on{animation:bxp 1.2s infinite}@keyframes bxp{0%{box-shadow:0 0 0 0 rgba(227,6,19,.55)}100%{box-shadow:0 0 0 22px rgba(227,6,19,0)}}
+.bx-gen{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.bx-gen button{font:800 14px Manrope,sans-serif;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:11px 16px;cursor:pointer;transition:all .2s}
+.bx-gen button:hover{border-color:rgba(255,255,255,.35)}.bx-gen button[aria-checked=true]{background:#e30613;border-color:#e30613}
+.bx-viz{width:100%;height:70px;display:block;border-radius:14px;background:rgba(0,0,0,.25)}
+.bx-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.bx-f{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--mute);font-weight:700;min-width:180px;flex:1}
+.bx-f b{color:#fff}.bx-f input[type=range]{accent-color:#e30613;width:100%}
+.bx-f select{font:700 15px Manrope,sans-serif;color:#fff;background:#141416;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bx-btn{font:800 14px Manrope,sans-serif;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px 16px;cursor:pointer}.bx-btn:hover{border-color:#e30613}
+.bx-layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bx-ly{border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:all .2s;user-select:none}
+.bx-ly.on{border-color:#e30613;background:linear-gradient(160deg,rgba(227,6,19,.18),transparent 70%)}
+.bx-ly .t{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.bx-ly .sw{width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.15);position:relative;transition:background .2s;flex:none}
+.bx-ly .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.bx-ly.on .sw{background:#e30613}.bx-ly.on .sw::after{transform:translateX(14px)}
+.bx-ly input{accent-color:#e30613;width:100%}
+.bx-seq{display:flex;flex-direction:column;gap:10px}
+.bx-seqh{display:flex;gap:10px;align-items:baseline}.bx-seqh span{color:var(--mute);font-size:13px}
+.bx-row{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
+.bx-row>span{font-size:12px;font-weight:800;color:var(--mute)}
+.bx-c{aspect-ratio:1;border-radius:7px;border:0;background:rgba(255,255,255,.07);cursor:pointer;padding:0;transition:background .1s,transform .1s}
+.bx-c:nth-child(4n+2){background:rgba(255,255,255,.12)}
+.bx-c.on{background:#e30613!important}.bx-c.now{outline:2px solid #fff;outline-offset:-2px}.bx-c.on.now{transform:scale(1.12)}
+.bx-act{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.bx-act .btn svg{width:16px;height:16px}
+.bx-note{color:#4ade80;font-weight:700;font-size:14px}
+.bx-lead{margin-top:20px;border:1px solid rgba(227,6,19,.55);border-radius:28px;padding:clamp(18px,3vw,36px);background:#0d0d0f}
+.bx-lead form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.bx-lead input{font:600 16px Manrope,sans-serif;color:#fff;background:#141416;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.bx-lead #bxMsg,.bx-lead .btn,.bx-err{grid-column:1/-1}.bx-lead .btn{justify-content:center}
+.bx-err{color:#ff6b6b;margin:0;font-size:14px;min-height:1px}
+.bx-done{margin-top:16px;font-size:18px}
+@media(max-width:700px){.bx-layers{grid-template-columns:repeat(2,minmax(0,1fr))}.bx-row{grid-template-columns:44px repeat(16,minmax(0,1fr));gap:2px}.bx-c{border-radius:4px}.bx-row>span{font-size:10px}.bx-play{width:60px;height:60px}.bx-lead form{grid-template-columns:1fr}.bx-gen button{padding:9px 13px;font-size:13px}}
+</style>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Конструктор біта UWELL", "url": "https://uwell.kyiv.ua/beatmaker", "applicationCategory": "MultimediaApplication", "operatingSystem": "Будь-який браузер", "inLanguage": "uk", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "UAH"}, "provider": {"@id": "https://uwell.kyiv.ua/#org"}}</script>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="topwrap">
+
+<header class="top" id="top"><div class="wrap">
+  <a class="brand" href="./"><img src="uwell-prod-logo.png" alt="" width="42" height="42"><span><b>UWELL</b><small>GROUP · KYIV</small></span></a>
+  <nav class="nav" aria-label="Меню"><a href="./">Головна</a><a href="cases">Портфоліо</a><a href="artists">Артисти</a><a href="studio">Послуги</a><a href="basketball">Баскетбол</a><a href="kids">KIDS</a><a href="contacts">Контакти</a><a class="go" href="contacts#form">Обговорити проєкт</a></nav>
+  <a class="cabbtn" aria-label="Кабінет" href="cabinet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Кабінет</span></a>
+  <button class="burger" id="burger" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<nav class="mnav" id="mnav" aria-label="Мобільне меню"><a href="./">Головна</a><a href="cases">Портфоліо</a><a href="artists">Артисти</a><a href="studio">Послуги</a><a href="basketball">Баскетбол</a><a href="kids">KIDS</a><a href="contacts">Контакти</a><a href="cabinet">Кабінет</a></nav>
+</div>
+<main id="bm">
+<section class="phead" style="padding-bottom:0"><div class="wrap">
+ <div class="rv"><span class="eyebrow">Конструктор біта · UWELL</span>
+ <h1>Збери свій біт <span class="r">за хвилину</span></h1>
+ <p class="lead">Обери жанр, увімкни інструменти, натискай клітинки й крути темп. Сподобалось — запиши на цей біт свій трек у студії UWELL.</p></div>
+</div></section>
+
+<section class="pad" style="padding-top:clamp(20px,3vw,36px)"><div class="wrap">
+<div class="bx rv">
+ <div class="bx-top">
+  <button type="button" class="bx-play" id="bxPlay" aria-label="Слухати біт"><svg viewBox="0 0 24 24" id="bxIc"><path d="M8 5v14l11-7z"/></svg></button>
+  <div class="bx-gen" id="bxGen" role="radiogroup" aria-label="Жанр"></div>
+ </div>
+ <canvas id="bxViz" class="bx-viz" height="70" aria-hidden="true"></canvas>
+
+ <div class="bx-ctl">
+  <label class="bx-f"><span>Темп <b id="bxBpmV">140</b> BPM</span><input type="range" id="bxBpm" min="70" max="170" value="140"></label>
+  <label class="bx-f"><span>Тональність</span><select id="bxKey"></select></label>
+  <button type="button" class="bx-btn" id="bxShuf">🎲 Нова мелодія</button>
+ </div>
+
+ <div class="bx-layers" id="bxLayers"></div>
+
+ <div class="bx-seq">
+  <div class="bx-seqh"><b>Барабани</b><span>натискай клітинки</span></div>
+  <div id="bxGrid"></div>
+ </div>
+
+ <div class="bx-act">
+  <button type="button" class="btn" id="bxRec">Записати трек на цьому біті <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <button type="button" class="btn ghost" id="bxShare">Поділитися бітом</button>
+  <span class="bx-note" id="bxNote"></span>
+ </div>
+</div>
+
+<div class="bx-lead rv" id="bxLead" hidden>
+ <h2 class="h2" style="font-size:clamp(24px,3vw,36px)">Запишемо твій трек</h2>
+ <p class="lead">Залиш контакти — продюсер UWELL послухає твій біт, допрацює його до професійного звучання й запросить на запис вокалу.</p>
+ <form id="bxF" novalidate>
+  <input id="bxName" placeholder="Ім'я" autocomplete="name" required>
+  <input id="bxPhone" placeholder="Телефон" type="tel" autocomplete="tel" required>
+  <input id="bxMsg" placeholder="Коментар (необов'язково): про що трек, референси">
+  <button class="btn" id="bxSend">Надіслати</button>
+  <p class="bx-err" id="bxErr"></p>
+ </form>
+ <div class="bx-done" id="bxDone" hidden><b>Дякуємо!</b> Біт отримали, скоро зв'яжемося.</div>
+</div>
+</div></section>
+
+<section class="pad" style="padding-top:0"><div class="wrap"><div class="cta-band rv"><div><h2>Хочеш справжній біт?</h2><p>Продюсери UWELL напишуть ексклюзивний біт під твій голос і стиль — від 6&nbsp;000&nbsp;₴.</p></div><div class="btns"><a class="btn" href="bity">Біти на замовлення</a><a class="btn ghost" href="studio#price">Усі ціни</a></div></div></div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="fgrid4">
+    <div><a class="brand" href="./"><img src="uwell-prod-logo.png" alt="" width="42" height="42"><span><b>UWELL</b><small>GROUP · KYIV</small></span></a>
+      <p>Від ідеї артиста — до сильного медійного бренду: архетип, звук, образ, контент.</p></div>
+    <div><h4>Розділи</h4><a href="./">Головна</a><a href="cases">Портфоліо</a><a href="artists">Артисти</a><a href="studio">Послуги</a><a href="basketball">Баскетбол</a><a href="kids">KIDS</a><a href="contacts">Контакти</a><a href="beatmaker">Конструктор біта</a><a href="cabinet">Кабінет</a></div>
+    <div><h4>Соцмережі</h4><a href="https://www.instagram.com/uwell.production/">Instagram</a><a href="https://www.youtube.com/@uwellprod">YouTube</a><a href="https://www.instagram.com/uwell.kids/">UWELL KIDS</a></div>
+    <div><h4>Контакти</h4><a href="tel:+380633164656">+38 063 316 46 56</a><a href="mailto:uwellproductionglobal@gmail.com">uwellproductionglobal@gmail.com</a><span style="color:var(--mute)">Київ, вул. Євгена Чикаленка, 8Б</span><span style="color:var(--mute);display:block;margin-top:6px">Пн–Пт 10:00–20:00 · Сб–Нд 10:00–18:00</span></div>
+  </div>
+  <div class="copy">© UWELL Media Production. Київ. · <a href="ru" hreflang="ru" style="color:inherit;display:inline">RU</a> · <a href="en" hreflang="en" style="color:inherit;display:inline">EN</a></div>
+</div></footer>
+<script>
+{
+const top=document.getElementById('top');
+const onS=()=>top.classList.toggle('solid',scrollY>20);onS();addEventListener('scroll',onS,{passive:true});
+const b=document.getElementById('burger'),m=document.getElementById('mnav');
+b.addEventListener('click',()=>{const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const co=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,to=+el.dataset.to,suf=el.dataset.suf||'';let t0=null;
+  const step=t=>{t0??=t;const k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-(1-k)**3))+suf;if(k<1)requestAnimationFrame(step)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)el.textContent=to+suf;else requestAnimationFrame(step);co.unobserve(el)}),{threshold:.5});
+document.querySelectorAll('[data-to]').forEach(el=>co.observe(el));
+document.querySelectorAll('[data-end]').forEach(el=>{if(Date.now()>Date.parse(el.dataset.end)){el.remove()}});if(!document.getElementById('annc'))document.body.classList.remove('annc-on');
+const pr=document.getElementById('prog');addEventListener('scroll',()=>{const h=document.documentElement;pr.style.transform='scaleX('+(h.scrollTop/(h.scrollHeight-h.clientHeight||1))+')'},{passive:true});
+document.querySelectorAll('.card,.div,.artist,.case').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')}));
+const st=document.querySelector('.stack');if(st&&matchMedia('(pointer:fine)').matches)addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;st.style.setProperty('--rx',(-y*8)+'deg');st.style.setProperty('--ry',(x*10)+'deg')});
+}
+</script>
+
+<script src="newyear.js?v=7"></script>
+<script src="music/player.js?v=8"></script>
+<script>
+(()=>{const root=document.getElementById('bm');if(!root)return;
+const $=id=>document.getElementById(id);
+const KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const MIN=[0,2,3,5,7,8,10],MAJ=[0,2,4,5,7,9,11];
+// drum rows: kick, snare, clap, hat, open hat
+const ROWS=[['kick','Бочка'],['snare','Снейр'],['clap','Клеп'],['hat','Хет'],['ohat','Відкр. хет']];
+const P=s=>s.split('').map(c=>c==='x'?1:0);
+const G={
+ trap:{n:'Трап',bpm:140,sc:MIN,key:1,sw:0,prog:[0,5,2,6],b808:1,half:1,
+  d:['x......x..x.....','........x.......','................','x.x.x.x.x.x.x.x.','................'],roll:[11,15]},
+ hiphop:{n:'Хіп-хоп',bpm:90,sc:MIN,key:9,sw:.16,prog:[0,3,6,2],
+  d:['x......x.xx.....','....x.......x...','................','x.x.x.x.x.x.x.x.','..............x.']},
+ pop:{n:'Поп',bpm:112,sc:MAJ,key:0,sw:0,prog:[0,4,5,3],
+  d:['x.....x.x.......','....x.......x...','....x.......x...','x.x.x.x.x.x.x.x.','................']},
+ lofi:{n:'Lo-fi',bpm:80,sc:MAJ,key:5,sw:.22,prog:[1,4,0,5],sev:1,soft:1,
+  d:['x......x..x.....','....x.......x...','................','x.x.x.x.x.x.x.x.','................']},
+ drill:{n:'Дрил',bpm:142,sc:MIN,key:6,sw:0,prog:[0,5,3,4],b808:1,half:1,slide:1,
+  d:['x.........x.....','....x.......x..x','................','x..x..x.x..x..x.','................'],roll:[7]},
+ house:{n:'Хаус',bpm:124,sc:MIN,key:7,sw:0,prog:[0,5,6,4],
+  d:['x...x...x...x...','................','....x.......x...','x.x.x.x.x.x.x.x.','..x...x...x...x.']}
+};
+const LY=[['drums','Барабани',.9],['bass','Бас',.8],['chords','Акорди',.55],['mel','Мелодія',.5]];
+let st={g:'trap',bpm:140,key:1,seed:7,on:{drums:1,bass:1,chords:1,mel:1},vol:{drums:.9,bass:.8,chords:.55,mel:.5},grid:null};
+const loadPreset=g=>{const p=G[g];st.g=g;st.bpm=p.bpm;st.key=p.key;st.grid=p.d.map(P)};
+loadPreset('trap');
+// restore from hash
+try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('g')&&G[h.get('g')]){loadPreset(h.get('g'));st.bpm=+h.get('t')||st.bpm;st.key=+h.get('k')%12;st.seed=+h.get('s')||7;
+ const m=+h.get('l');if(!isNaN(m))LY.forEach((l,i)=>st.on[l[0]]=(m>>i)&1);
+ const d=h.get('d');if(d&&d.length===20)st.grid=ROWS.map((_,r)=>{const v=parseInt(d.substr(r*4,4),16);return Array.from({length:16},(_,i)=>(v>>(15-i))&1)})}}catch(e){}
+const enc=()=>{const d=st.grid.map(r=>parseInt(r.join(''),2).toString(16).padStart(4,'0')).join('');const m=LY.reduce((a,l,i)=>a|(st.on[l[0]]?1<<i:0),0);
+ return `${location.origin}${location.pathname}#g=${st.g}&t=${st.bpm}&k=${st.key}&s=${st.seed}&l=${m}&d=${d}`};
+// ---------- UI ----------
+const gen=$('bxGen');gen.innerHTML=Object.entries(G).map(([k,v])=>`<button type="button" role="radio" data-g="${k}">${v.n}</button>`).join('');
+const keySel=$('bxKey');keySel.innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
+$('bxLayers').innerHTML=LY.map(([k,n])=>`<div class="bx-ly" data-l="${k}"><div class="t">${n}<span class="sw"></span></div><input type="range" min="0" max="1" step="0.01" aria-label="Гучність: ${n}"></div>`).join('');
+const grid=$('bxGrid');grid.innerHTML=ROWS.map(([k,n],r)=>`<div class="bx-row"><span>${n}</span>${Array.from({length:16},(_,i)=>`<button type="button" class="bx-c" data-r="${r}" data-i="${i}" aria-label="${n}, крок ${i+1}"></button>`).join('')}</div>`).join('');
+const cells=[...grid.querySelectorAll('.bx-c')];
+const sync=()=>{gen.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.g===st.g));
+ $('bxBpm').value=st.bpm;$('bxBpmV').textContent=st.bpm;keySel.value=st.key;
+ document.querySelectorAll('.bx-ly').forEach(e=>{const k=e.dataset.l;e.classList.toggle('on',!!st.on[k]);e.querySelector('input').value=st.vol[k]});
+ cells.forEach(c=>c.classList.toggle('on',!!st.grid[c.dataset.r][c.dataset.i]))};
+sync();
+gen.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;loadPreset(b.dataset.g);st.seed=1+Math.floor(Math.random()*999);sync();mkMel()});
+$('bxBpm').addEventListener('input',e=>{st.bpm=+e.target.value;$('bxBpmV').textContent=st.bpm});
+keySel.addEventListener('change',e=>{st.key=+e.target.value;mkMel()});
+$('bxShuf').addEventListener('click',()=>{st.seed=1+Math.floor(Math.random()*999);mkMel();if(!playing)start()});
+document.querySelectorAll('.bx-ly').forEach(e=>{const k=e.dataset.l;
+ e.addEventListener('click',ev=>{if(ev.target.tagName==='INPUT')return;st.on[k]=st.on[k]?0:1;sync()});
+ e.querySelector('input').addEventListener('input',ev=>{st.vol[k]=+ev.target.value;if(bus[k])bus[k].gain.value=st.vol[k]})});
+grid.addEventListener('click',e=>{const c=e.target.closest('.bx-c');if(!c)return;const r=+c.dataset.r,i=+c.dataset.i;st.grid[r][i]^=1;c.classList.toggle('on');
+ if(st.grid[r][i]){ensure();hit(ROWS[r][0],ctx.currentTime+.01)}});
+// ---------- audio ----------
+let ctx,master,an,bus={},noiseBuf,playing=false,step=0,nextT=0,timer=null,raf=null,mel=[];
+const ensure=()=>{if(ctx){if(ctx.state==='suspended')ctx.resume();return}
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.15;
+ master=ctx.createGain();master.gain.value=.85;an=ctx.createAnalyser();an.fftSize=256;
+ master.connect(comp);comp.connect(an);an.connect(ctx.destination);
+ LY.forEach(([k])=>{bus[k]=ctx.createGain();bus[k].gain.value=st.vol[k];bus[k].connect(master)});
+ noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
+const env=(g,t,a,peak,dec)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)};
+const noise=(t,dur,type,f,q,peak,out)=>{const s=ctx.createBufferSource();s.buffer=noiseBuf;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||1;const g=ctx.createGain();env(g,t,.001,peak,dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.05)};
+const hit=(k,t)=>{const out=bus.drums,soft=G[st.g].soft?.6:1;
+ if(k==='kick'){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(g,t,.002,1*soft,.42);o.connect(g);g.connect(out);o.start(t);o.stop(t+.5)}
+ else if(k==='snare'){noise(t,.18,'highpass',1400,.7,.55*soft,out);const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(120,t+.08);env(g,t,.001,.45*soft,.1);o.connect(g);g.connect(out);o.start(t);o.stop(t+.2)}
+ else if(k==='clap'){[0,.012,.024].forEach(dt=>noise(t+dt,.03,'bandpass',1600,1.4,.5*soft,out));noise(t+.036,.16,'bandpass',1500,1.2,.45*soft,out)}
+ else if(k==='hat')noise(t,.045,'highpass',8000,.8,.28*soft,out);
+ else if(k==='ohat')noise(t,.28,'highpass',7000,.8,.22*soft,out)};
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const deg=(p,d,oct)=>{const sc=p.sc,n=sc.length;const o=Math.floor(d/n);return 12*(oct+o)+st.key+sc[((d%n)+n)%n]};
+const chordNotes=(p,d)=>{const r=[0,2,4].concat(p.sev?[6]:[]);return r.map(x=>deg(p,d+x,4))};
+const bassNote=(p,d)=>deg(p,d,p.b808?2:2);
+const pad=(t,notes,dur)=>{const out=bus.chords,lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=G[st.g].soft?1100:1800;lp.connect(out);
+ notes.forEach(m=>[-6,6].forEach(dt=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=G[st.g].soft?'triangle':'sawtooth';o.frequency.value=hz(m);o.detune.value=dt;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(.06,t+.08);g.gain.setValueAtTime(.06,t+dur-.12);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05)}))};
+const bass=(t,m,dur,glideTo)=>{const p=G[st.g],out=bus.bass,o=ctx.createOscillator(),g=ctx.createGain();
+ if(p.b808){o.type='sine';o.frequency.setValueAtTime(hz(m),t);if(glideTo)o.frequency.exponentialRampToValueAtTime(hz(glideTo),t+dur*.6);
+  const sh=ctx.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(2.2*x)}sh.curve=c;env(g,t,.005,.9,dur);o.connect(sh);sh.connect(g)}
+ else{o.type='sawtooth';o.frequency.value=hz(m);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(200,t+dur);env(g,t,.005,.45,dur);o.connect(lp);lp.connect(g)}
+ g.connect(out);o.start(t);o.stop(t+dur+.05)};
+const pluck=(t,m,dur)=>{const out=bus.mel,o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type=G[st.g].soft?'sine':'square';o.frequency.value=hz(m);lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(700,t+dur);env(g,t,.003,.22,dur);o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)};
+// seeded melody: 2 bars of 16 steps repeated, chord-aware
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const mkMel=()=>{const r=rnd(st.seed*977+st.key*31+Object.keys(G).indexOf(st.g)*7),p=G[st.g];mel=[];
+ for(let bar=0;bar<4;bar++){const cd=p.prog[bar];for(let i=0;i<16;i++){
+  const strong=i%4===0,pr=strong?.75:(i%2===0?.45:.18);let n=null;
+  if(bar%2===1&&bar>0&&mel.length>=16*(bar-1)+16){/* keep motif shape */}
+  if(r()<pr){const pool=[0,2,4,7,4,2];n=deg(p,cd+pool[Math.floor(r()*pool.length)],5)}
+  mel.push(n)}}
+ for(let i=0;i<16;i++){if(mel[32+i]!=null&&mel[i]!=null)mel[32+i]=mel[i]+(deg(p,p.prog[2],5)-deg(p,p.prog[0],5))}};
+mkMel();
+const sched=(s,t)=>{const p=G[st.g],i=s%16,bar=Math.floor(s/16)%4,spb=60/st.bpm/4;
+ if(st.on.drums)ROWS.forEach(([k],r)=>{if(st.grid[r][i]){hit(k,t);if(k==='hat'&&p.roll&&p.roll.includes(i)){hit('hat',t+spb/3);hit('hat',t+2*spb/3)}}});
+ const cd=p.prog[bar];
+ if(st.on.chords&&i===0)pad(t,chordNotes(p,cd),spb*16);
+ if(st.on.bass){const kick=st.grid[0];
+  if(p.b808){if(kick[i]){let len=1;while(i+len<16&&!kick[i+len])len++;const nx=p.slide&&i+len<16&&len>2?bassNote(p,cd+(bar%2?4:-3)):0;bass(t,bassNote(p,cd),spb*Math.min(len,8),nx)}}
+  else if(st.g==='house'){if(i%4===2)bass(t,bassNote(p,cd)+12,spb*1.6)}
+  else if(kick[i]||i===0)bass(t,bassNote(p,cd),spb*(i===0?3:2))}
+ if(st.on.mel){const n=mel[(bar*16+i)%64];if(n!=null)pluck(t,n,spb*1.8)}
+ const ui=s;setTimeout(()=>{cells.forEach(c=>c.classList.toggle('now',+c.dataset.i===ui%16))},Math.max(0,(t-ctx.currentTime)*1000))};
+const tick=()=>{if(!document.getElementById('bm')){stop(true);return}
+ while(nextT<ctx.currentTime+.12){const p=G[st.g],spb=60/st.bpm/4,sw=(step%2)?p.sw*spb:0;sched(step,nextT+sw);nextT+=spb;step=(step+1)%64}};
+const viz=()=>{const cv=$('bxViz');if(!cv){return}const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=70*devicePixelRatio,c=cv.getContext('2d');
+ const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);c.clearRect(0,0,w,h);const n=48,bw=w/n;
+ for(let i=0;i<n;i++){const v=d[Math.floor(i*d.length/n*.8)]/255,bh=Math.max(2*devicePixelRatio,v*h*.92);c.fillStyle=`rgba(${227},${6+Math.floor(v*80)},${19+Math.floor(v*40)},${.35+v*.65})`;c.fillRect(i*bw+bw*.15,(h-bh)/2,bw*.7,bh)}
+ raf=requestAnimationFrame(viz)};
+const uwp=()=>document.getElementById('uwp');
+const start=()=>{ensure();const u=uwp();if(u&&u.classList.contains('on'))u.click();
+ playing=true;step=0;nextT=ctx.currentTime+.06;timer=setInterval(tick,25);tick();viz();
+ $('bxPlay').classList.add('on');$('bxIc').innerHTML='<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';$('bxPlay').setAttribute('aria-label','Пауза')};
+const stop=(gone)=>{playing=false;clearInterval(timer);cancelAnimationFrame(raf);
+ if(gone){try{ctx&&ctx.close()}catch(e){}ctx=null;return}
+ cells.forEach(c=>c.classList.remove('now'));$('bxPlay').classList.remove('on');$('bxIc').innerHTML='<path d="M8 5v14l11-7z"/>';$('bxPlay').setAttribute('aria-label','Слухати біт')};
+$('bxPlay').addEventListener('click',()=>playing?stop():start());
+document.addEventListener('click',e=>{if(playing&&e.target.closest&&e.target.closest('#uwp'))stop()},true);
+// share & lead
+const note=t=>{$('bxNote').textContent=t;setTimeout(()=>{if($('bxNote'))$('bxNote').textContent=''},3000)};
+$('bxShare').addEventListener('click',async()=>{const u=enc();history.replaceState(null,'',u);
+ try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Мій біт — UWELL',text:'Послухай біт, який я зібрав у конструкторі UWELL',url:u});return}}catch(e){return}
+ try{await navigator.clipboard.writeText(u);note('Посилання скопійовано ✓')}catch(e){prompt('Скопіюй посилання:',u)}});
+$('bxRec').addEventListener('click',()=>{const l=$('bxLead');l.hidden=false;l.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('bxName').focus(),500)});
+$('bxF').addEventListener('submit',async e=>{e.preventDefault();const name=$('bxName').value.trim(),phone=$('bxPhone').value.trim();
+ if(!name||phone.replace(/\D/g,'').length<9){$('bxErr').textContent='Вкажіть ім’я і телефон.';return}
+ $('bxErr').textContent='';const b=$('bxSend');b.disabled=true;b.textContent='Надсилаємо…';
+ const p=G[st.g],msg=`Джерело: конструктор біта. Жанр: ${p.n}, ${st.bpm} BPM, ${KEYS[st.key]}. Біт: ${enc()}`+($('bxMsg').value.trim()?`\nКоментар: ${$('bxMsg').value.trim()}`:'');
+ const lead={name,phone,service:'Запис треку (конструктор біта)',social:null,message:msg};
+ const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+ try{const toDb=fetch('https://lstzksyqegyeelclfhsb.supabase.co/rest/v1/leads',{method:'POST',signal:tmo(12000),headers:{'Content-Type':'application/json',apikey:'sb_publishable_hvMNsa57V7UJjRAnsvyphA_W1vpQ8Vq',Prefer:'return=minimal'},body:JSON.stringify(lead)}).then(r=>{if(!r.ok)throw 'db '+r.status;return true});
+  const toMail=fetch('https://formsubmit.co/ajax/uwellproductionglobal@gmail.com',{signal:tmo(12000),method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'UWELL: заявка — конструктор біта',_template:'table',_captcha:'false','Ім’я':name,'Телефон':phone,'Задача':msg})}).then(r=>{if(!r.ok)throw 'mail';return true});
+  toMail.catch(()=>{});await Promise.any([toDb,toMail]);$('bxF').hidden=true;$('bxDone').hidden=false}
+ catch(x){b.disabled=false;b.textContent='Надіслати';$('bxErr').innerHTML='Не вдалося надіслати. Напишіть нам у <a href="https://t.me/uwellproduction">Telegram</a> або подзвоніть <a href="tel:+380633164656">+38 063 316 46 56</a>.'}});
+})();
+</script>
+
+</body>
+</html>
