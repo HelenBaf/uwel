@@ -39,6 +39,7 @@
 - [UWELL Media Basketball Club](https://uwell.kyiv.ua/basketball): медійна баскетбольна команда
 - [UWELL KIDS](https://uwell.kyiv.ua/kids): дитячий напрям, майстер-класи
 - [Контакти](https://uwell.kyiv.ua/contacts)
+- [Новини](https://uwell.kyiv.ua/news): релізи, події, нові послуги; RSS: https://uwell.kyiv.ua/news/feed.xml
 - [Конструктор біта](https://uwell.kyiv.ua/beatmaker): безкоштовний онлайн-конструктор біта (трап, хіп-хоп, поп, lo-fi, дрил, хаус): адреса, телефон, форма заявки
 
 ## Окремі послуги
