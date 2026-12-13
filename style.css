@@ -502,3 +502,5 @@ img.pav{object-fit:cover;display:block}
 @media(max-width:360px){.cabbtn span{display:none}.cabbtn{padding:0 10px}}
 @media(max-width:600px){.top .wrap{gap:8px}}
 @media(max-width:420px){#uwpbox .uwp-sk{width:32px;height:32px}#uwpbox.hdr{padding:2px;gap:2px}}
+/* page banners on phones: one column, picture above the text */
+@media(max-width:820px){.khead{grid-template-columns:minmax(0,1fr)}.khead .tiltwrap{order:-1}.khead .poster{width:min(78vw,320px)}}
