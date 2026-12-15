@@ -41,7 +41,7 @@
  <div class="fgrid">
   <label class="f">Ім'я *<input id="name" autocomplete="name"></label>
   <label class="f">Телефон *<input id="phone" type="tel" autocomplete="tel" placeholder="+380"></label>
-  <label class="f full">Що цікавить<select id="svc"><option>Запис треку / реліз під ключ</option><option>Відеокліп</option><option>Спортивний продакшн</option><option>Маркетинг / SMM / PR</option><option>Реклама для бренду</option><option>Дистрибуція релізу</option><option>Майстер-клас UWELL KIDS</option><option>Спонсорство баскетбольного клубу</option><option>Партнерство</option><option>Хочу стати артистом UWELL</option><option>Інше</option></select></label>
+  <label class="f full">Що цікавить<select id="svc"><option>Запис треку / реліз під ключ</option><option>Подарунковий сертифікат «Запис кавера»</option><option>Відеокліп</option><option>Спортивний продакшн</option><option>Маркетинг / SMM / PR</option><option>Реклама для бренду</option><option>Дистрибуція релізу</option><option>Майстер-клас UWELL KIDS</option><option>Спонсорство баскетбольного клубу</option><option>Партнерство</option><option>Хочу стати артистом UWELL</option><option>Інше</option></select></label>
   <label class="f full">Instagram або Telegram<input id="social" placeholder="@нікнейм"></label>
   <label class="f full">Коротко про задачу<textarea id="msg" placeholder="Наприклад: є трек, хочемо кліп і реліз до кінця грудня"></textarea></label>
  </div>
@@ -86,6 +86,7 @@ const st=document.querySelector('.stack');if(st&&matchMedia('(pointer:fine)').ma
 <script>
 {
 const $=id=>document.getElementById(id);
+try{const sv=sessionStorage.getItem('uw_svc');if(sv){[...$('svc').options].forEach(o=>{if(o.text===sv)$('svc').value=o.value});sessionStorage.removeItem('uw_svc')}}catch(e){}
 try{const cv=sessionStorage.getItem('uw_calc');if(cv&&!$('msg').value){$('msg').value=cv;sessionStorage.removeItem('uw_calc')}}catch(e){}
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();
