@@ -102,7 +102,7 @@ $('f').addEventListener('submit',async e=>{
    .then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok||!(j.success===true||j.success==='true'))throw (j.message||('mail '+r.status));return true}));
   toMail.catch(()=>{});
   await Promise.any([toDb,toMail]).catch(e=>{throw (e.errors||[]).map(String).join(' | ')});
-  $('f').style.display='none';$('done').classList.add('on');
+  $('f').style.display='none';$('done').classList.add('on');setTimeout(()=>{location.href='dyakuyu'},700);
  }catch(x){console.warn('UWELL form:',x);
   const body=encodeURIComponent('Ім\u2019я: '+name+'\nТелефон: '+phone+'\nПослуга: '+$('svc').value+'\nСоцмережі: '+$('social').value.trim()+'\n\n'+$('msg').value.trim());
   const act=/activat/i.test(String(x));
