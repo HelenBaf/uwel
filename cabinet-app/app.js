@@ -542,9 +542,10 @@ function bind(v) {
 const LSTAT = { new: ['Нова', 'red'], work: ['В роботі', 'yellow'], done: ['Опрацьовано', 'green'], spam: ['Спам', 'gray'] };
 function leadsView() {
   if (S.noLeads) return `<div class="panel"><h3>Заявки з сайту</h3><p class="cab-mute">Таблиця заявок ще не створена. Виконайте <b>supabase/leads.sql</b> у Supabase → SQL Editor.</p></div>`;
-  const f = S.f.lead || 'open', rows = S.leads.filter(x => f === 'all' || (f === 'open' ? ['new', 'work'].includes(x.status) : x.status === f));
-  const n = k => k === 'all' ? S.leads.length : k === 'open' ? S.leads.filter(x => ['new', 'work'].includes(x.status)).length : S.leads.filter(x => x.status === k).length;
-  return `<div class="cchips">${[['open', 'Активні'], ['new', 'Нові'], ['done', 'Опрацьовані'], ['all', 'Усі']].map(([k, l]) => `<button data-lf="${k}" aria-pressed="${f === k}">${l} <small>${n(k)}</small></button>`).join('')}</div>
+  const BR = 'Бриф артиста', f = S.f.lead || 'open', rows = S.leads.filter(x => f === 'all' || (f === 'bryf' ? x.service === BR : f === 'open' ? ['new', 'work'].includes(x.status) : x.status === f));
+  const n = k => k === 'all' ? S.leads.length : k === 'bryf' ? S.leads.filter(x => x.service === BR).length : k === 'open' ? S.leads.filter(x => ['new', 'work'].includes(x.status)).length : S.leads.filter(x => x.status === k).length;
+  return `<section class="panel"><div class="ph"><h3>Бриф для нового артиста</h3></div><p class="cab-mute">Надішліть артисту після зустрічі. Відповіді з'являться тут, у фільтрі «Брифи».</p><div class="btns2"><a class="btn sm" href="bryf" target="_blank" rel="noopener">Відкрити бриф</a><button class="cab-ghost sm" data-copy="https://uwell.kyiv.ua/bryf">Скопіювати посилання</button></div></section>
+  <div class="cchips">${[['open', 'Активні'], ['new', 'Нові'], ['bryf', 'Брифи'], ['done', 'Опрацьовані'], ['all', 'Усі']].map(([k, l]) => `<button data-lf="${k}" aria-pressed="${f === k}">${l} <small>${n(k)}</small></button>`).join('')}</div>
   ${rows.length ? rows.map(x => `<article class="panel lead"><div class="ph"><h3>${esc(x.name)}</h3>${pill(LSTAT[x.status][0], LSTAT[x.status][1])}</div>
    <p class="cab-mute">${new Date(x.created_at).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${x.service ? ' · ' + esc(x.service) : ''}</p>
    <p><a href="tel:${esc(x.phone.replace(/[^+\d]/g, ''))}"><b>${esc(x.phone)}</b></a>${x.social ? ` · ${/^@?[\w.]+$/.test(x.social) ? `<a href="https://t.me/${esc(x.social.replace('@', ''))}" target="_blank" rel="noopener">${esc(x.social)}</a>` : esc(x.social)}` : ''}</p>
