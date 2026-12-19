@@ -45,6 +45,7 @@
 ## Окремі послуги
 
 - [Запис пісні](https://uwell.kyiv.ua/zapys-pisni)
+- [Річний супровід артиста](https://uwell.kyiv.ua/suprovid-artysta) — контракт на рік зі щомісячною оплатою: одна команда від ідеї до релізу й просування
 - [Зведення і мастеринг](https://uwell.kyiv.ua/zvedennya-masterynh)
 - [Зйомка кліпу](https://uwell.kyiv.ua/klip)
 - [Біти й аранжування](https://uwell.kyiv.ua/bity)
