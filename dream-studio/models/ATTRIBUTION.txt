@@ -1,0 +1,14 @@
+CC0 assets from Poly Haven, https://polyhaven.com/license
+Modern Coffee Table 01 — Amin: https://polyhaven.com/a/modern_coffee_table_01
+Modern Coffee Table 02 — Amin: https://polyhaven.com/a/modern_coffee_table_02
+Sofa 02 — Kirill Sannikov: https://polyhaven.com/a/sofa_02
+Textures were resized and repackaged for this browser game. 
+
+v11 genuine photographic PBR materials and reflections (CC0):
+https://polyhaven.com/a/wood_floor — floor
+https://polyhaven.com/a/plank_flooring_04 — walnut planks
+https://polyhaven.com/a/fabric_leather_01 — leather
+https://polyhaven.com/a/poly_wool_herringbone — woven fabric
+https://polyhaven.com/a/studio_small_06 — HDR photography environment reflections
+https://polyhaven.com/license
+https://polyhaven.com/a/potted_plant_02 — real leaf/pot geometry and PBR textures, CC0
